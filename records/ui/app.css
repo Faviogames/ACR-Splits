@@ -12,3 +12,7 @@ body.compact{--sidebar:0px}body.compact .sidebar,body.compact .auto-control,body
 .brand{margin-bottom:28px}.brand strong{font-size:18px;letter-spacing:0;line-height:1.2}.brand small{font-size:11px;letter-spacing:1px}.brand img{width:32px}.sidebar-bottom{padding-top:16px}
 
 .topbar-right #language-select{min-width:58px;width:58px;padding:7px 6px;font-size:12px}
+
+/* App brand artwork, shared with the executable icon. */
+.brand{display:flex;justify-content:center;padding:0;margin:0 0 24px}.brand img{display:block;width:164px;max-width:100%;height:auto;object-fit:contain}
+@media(max-width:1000px){.brand img{width:132px}}

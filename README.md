@@ -56,3 +56,7 @@ Adds Felgueiras (WRCG Portugal SS3). Existing complete captures can recover thei
 ## Version 0.8.4
 
 Recognizes Oxmod Thiérache S1 (`AcrXsThi04FullForward`) and recovers previously unsupported complete captures using an exact new game-save result match. Existing game penalties are preserved. Route validation remains pending until an independent reference passes verification.
+
+## Version 0.8.5
+
+New LAPS ONLINE stopwatch artwork in the sidebar, favicon, application and installer icons. Windows icon includes16,24,32,48,64,128 and256px frames. Sessions, captures and record validation are unchanged.

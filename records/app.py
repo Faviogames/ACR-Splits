@@ -281,7 +281,7 @@ class Engine:
                 status = "waiting_result" if self.recorder.candidate else "recording"
             else:
                 status = "ready" if self.live is not None else "game_closed"
-            return {"app": "ACR MOD RECORDS", "version": "0.8.4", "status": status,
+            return {"app": "ACR MOD RECORDS", "version": "0.8.5", "status": status,
                     "connected": self.live is not None, "auto_capture": bool(self.settings["auto_capture"]),
                     "language": self.settings["language"],
                     "error": self.error, "live": None if self.live is None else {
@@ -424,7 +424,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(502, {"error": str(error)})
             return self.send(404, {"error": "Ruta inexistente"})
         files = {"/": "index.html", "/app.css": "app.css", "/app.js": "app.js", "/i18n.js": "i18n.js",
-                 "/assets/hero.png": "assets/hero.png", "/assets/logo.svg": "assets/logo.svg"}
+                 "/assets/hero.png": "assets/hero.png", "/assets/logo.svg": "assets/logo.svg", "/assets/laps-online-logo-v2.png": "assets/laps-online-logo-v2.png"}
         if re.fullmatch(r"/flags/[a-z]{2}\.svg", path):
             files[path] = path[1:]
         if path not in files:
