@@ -1,7 +1,7 @@
 param([string]$InnoCompiler = $env:INNO_SETUP_ISCC)
 $ErrorActionPreference = 'Stop'
 $recordsRoot = $PSScriptRoot
-$version = '0.8.7'
+$version = '0.8.8'
 $dist = Join-Path $recordsRoot 'dist'
 $payload = Join-Path $dist ('payload-build-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dist,$payload -Force | Out-Null

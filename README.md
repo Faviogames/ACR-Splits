@@ -13,11 +13,16 @@ The installer is currently unsigned: Windows SmartScreen may show an unknown pub
 
 Use the **ACR LAPS ONLINE** Start-menu shortcut. Each launch checks this repository's latest stable GitHub release. A newer installer is downloaded automatically from this fixed repository, verified against GitHub's SHA-256 asset digest and applied before the client starts. Without Internet or if verification fails, the installed version starts and the failure is recorded in `%LOCALAPPDATA%\ACRSplits\update.log`.
 
-Versions are stored in `versions/`; settings, encrypted Discord session and captures are stored separately in `data/`. Updates preserve this directory. Existing Stage Exporter installs keep their original data; this installer does not copy or publish it automatically. Since0.8.7 the native app performs update checks itself; shortcuts pinned to an older version redirect to the selected current version. Old versions are retained; automatic disk cleanup is not implemented.
+Versions are stored in `versions/`; settings, encrypted Discord session and captures are stored separately in `data/`. Updates preserve this directory. Existing Stage Exporter installs keep their original data; this installer does not copy or publish it automatically. Since0.8.7 the native app performs update checks itself; shortcuts pinned to an older version redirect to the selected current version. Old application versions are retained; run history has separate automatic retention (see below).
 
 ## Record
 
 Open the app before starting the stage. Capture starts automatically when the stage clock advances. Leave the result screen so the game saves its official stage, car, raw time and penalties. Sign in with Discord, choose your permanent pilot name and confirm the upload. Capture reads game telemetry and saves; it never modifies them. Upload is user-confirmed, not automatic. Private compact traces support server-side plausibility checks; this is not game anti-cheat attestation.
+
+
+## Local run retention
+
+At 20 saved runs, the app deletes the oldest local runs and their full telemetry files, keeping the 10 most recent. The rule runs at startup and after saving a new result; 11–19 runs remain until the next threshold. Deleted local runs cannot be uploaded later, so upload any result you want to share before it ages out. Results already uploaded remain online. Incomplete or unrecognized attempts, save reports, settings and account sessions are not deleted by this rule.
 
 ## Build
 
@@ -33,7 +38,7 @@ Output: `records/dist/ACR-Splits-Setup.exe` and `SHA256SUMS.txt`. Since0.8.7 the
 
 For each release, update build_desktop.ps1, desktop/ACRModRecords.csproj, app.py, ui/index.html and ui/i18n.js. The build passes this version to installer/ACRSplits.iss. The older installer/Program.cs and Installer.csproj are retained as migration references for0.8.6 and earlier; they are no longer built. The former `--self-test` installer mode is replaced by test_light_installer.ps1.
 
-Publish stable `vX.Y.Z` with the fixed **ACR-Splits-Setup.exe** name and SHA256SUMS.txt; GitHub's SHA256 digest is required. Do not replace older release assets. Existing0.8.6 launchers can download the new installer and pass their `--replace` handoff. Installed app checks are restricted to this repository, validate URL/size/digest and fall back to the installed version offline. The installer never force-closes a running app. Previous versions and existing legacy launchers are retained; no user data cleanup is introduced.
+Publish stable `vX.Y.Z` with the fixed **ACR-Splits-Setup.exe** name and SHA256SUMS.txt; GitHub's SHA256 digest is required. Do not replace older release assets. Existing0.8.6 launchers can download the new installer and pass their `--replace` handoff. Installed app checks are restricted to this repository, validate URL/size/digest and fall back to the installed version offline. The installer never force-closes a running app. Previous versions and existing legacy launchers are retained; run-history retention is described above.
 
 Only client sources and the stage-name catalogue are published. No game saves, traces, sessions, backend or exporter binaries. Runtime components retain their licenses. This project is independent of the game developer.
 

@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Installer,
   [Parameter(Mandatory=$true)][string]$Payload,
   [Parameter(Mandatory=$true)][string]$TestRoot,
-  [string]$Version = '0.8.7'
+  [string]$Version = '0.8.8'
 )
 $ErrorActionPreference = 'Stop'
 $installerPath = (Resolve-Path -LiteralPath $Installer).Path

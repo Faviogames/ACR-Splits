@@ -105,8 +105,9 @@ def stage_catalog():
     return catalog
 
 
-def history(catalog, capture_dirs):
+def history(catalog, capture_dirs, *, cleanup=False):
     results = {}
+    sources = {}
     for folder in capture_dirs:
         for path in sorted(folder.rglob("*.json")):
             try:
@@ -123,6 +124,13 @@ def history(catalog, capture_dirs):
                 started = attempt.get("started_utc")
                 if not started:
                     started = datetime.strptime(attempt["trace_file"].split("-")[0], "%Y%m%dT%H%M%S%fZ").replace(tzinfo=timezone.utc).isoformat()
+                if cleanup and attempt.get("capture_status") in (None, "closed"):
+                    trace_name = attempt["trace_file"]
+                    # Only delete local pairs; never follow a supplied path outside captures.
+                    if Path(trace_name).name == trace_name and Path(trace_name).suffix == ".jsonl":
+                        trace = path.parent / trace_name
+                        if path.resolve().is_relative_to(folder.resolve()) and trace.resolve().is_relative_to(folder.resolve()):
+                            sources.setdefault(trace_name, []).append((path, trace))
                 results[attempt["trace_file"]] = {
                     "id": attempt.get("save_evidence", {}).get("result_id") or path.stem,
                     "stage": info.get("name", game_id or attempt.get("stage_id", "Tramo")),
@@ -138,7 +146,17 @@ def history(catalog, capture_dirs):
                 }
             except (OSError, ValueError, KeyError, TypeError):
                 continue
-    return sorted(results.values(), key=lambda row: row["started_utc"], reverse=True)
+    ordered = sorted(results, key=lambda key: results[key]["started_utc"], reverse=True)
+    if cleanup and len(ordered) >= 20:
+        for key in ordered[10:]:
+            for summary, trace in sources.get(key, []):
+                try:
+                    trace.unlink(missing_ok=True)
+                    summary.unlink(missing_ok=True)
+                except OSError as error:
+                    print("Limpieza de pasadas:", repr(error), flush=True)
+        return history(catalog, capture_dirs)
+    return [results[key] for key in ordered]
 
 
 class Engine:
@@ -161,7 +179,7 @@ class Engine:
         self.live = None
         self.error = None
         self.window_closed_at = None
-        self.items = history(self.catalog, [ROOT / "captures", data / "captures"])
+        self.items = history(self.catalog, [ROOT / "captures", data / "captures"], cleanup=monitor)
         self.monitor = monitor
         self.thread = None
 
@@ -170,8 +188,8 @@ class Engine:
             self.thread = threading.Thread(target=self.run, daemon=True)
             self.thread.start()
 
-    def refresh_history(self):
-        self.items = history(self.catalog, [ROOT / "captures", self.data / "captures"])
+    def refresh_history(self, *, cleanup=False):
+        self.items = history(self.catalog, [ROOT / "captures", self.data / "captures"], cleanup=cleanup)
 
     def poll_save(self):
         try:
@@ -196,6 +214,7 @@ class Engine:
     def reconcile(self):
         if self.report is None:
             return
+        changed = False
         for path in (self.data / "captures").glob("*.json"):
             attempt = read_json(path)
             baseline_file = attempt.get("baseline_report_file")
@@ -219,7 +238,9 @@ class Engine:
             if any(item["id"] == result_id for item in self.items):
                 continue
             write_json(path, result)
-            self.refresh_history()
+            changed = True
+        if changed:
+            self.refresh_history(cleanup=self.monitor)
 
     def tick(self, sample, now):
         with self.lock:
@@ -281,7 +302,7 @@ class Engine:
                 status = "waiting_result" if self.recorder.candidate else "recording"
             else:
                 status = "ready" if self.live is not None else "game_closed"
-            return {"app": "ACR MOD RECORDS", "version": "0.8.7", "status": status,
+            return {"app": "ACR MOD RECORDS", "version": "0.8.8", "status": status,
                     "connected": self.live is not None, "auto_capture": bool(self.settings["auto_capture"]),
                     "language": self.settings["language"],
                     "error": self.error, "live": None if self.live is None else {
@@ -300,12 +321,15 @@ class Engine:
                     break
             if path is None:
                 raise ValueError("No encontramos la captura original en esta app.")
-        payload = publication_payload(path)
+            payload = publication_payload(path)
         # La red no se ejecuta bajo el bloqueo del capturador.
         receipt = self.online.publish(payload)
         if receipt.get("status") not in ("pending", "accepted"):
             raise ValueError("El servidor no confirmó la pasada.")
         with self.lock:
+            # Retention may remove an old local run while the server processes its upload.
+            if not path.exists():
+                return receipt
             attempt = read_json(path)
             attempt["publication"] = receipt
             write_json(path, attempt)
@@ -344,6 +368,8 @@ class Engine:
             if receipt.get("id")!=run_id or receipt.get("status") not in ("accepted","pending","rejected"):
                 raise ValueError("El servidor no confirmó el estado del envío.")
             with self.lock:
+                if not path.exists():
+                    continue
                 attempt=read_json(path)
                 attempt["publication"]=receipt
                 write_json(path,attempt)

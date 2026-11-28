@@ -27,7 +27,7 @@
       <button class="nav-item active" data-view="session"><svg><use href="#i-flag"/></svg>Sesión<span class="nav-dot"></span></button>
       <button class="nav-item" data-view="history"><svg><use href="#i-clock"/></svg>Mis tiempos<span class="count" id="history-count">0</span></button>
     </nav>
-    <div class="sidebar-bottom"><span class="build">VERSIÓN · 0.8.7</span></div>
+    <div class="sidebar-bottom"><span class="build">VERSIÓN · 0.8.8</span></div>
   </aside>
   <main>
     <header class="topbar">
@@ -36,7 +36,7 @@
       <div class="topbar-right"><select id="language-select" aria-label="Idioma" title="Idioma"><option value="en">EN</option><option value="es">ES</option></select><button class="icon-button" id="compact-button" title="Alternar ventana compacta" aria-label="Alternar ventana compacta"><svg><use href="#i-expand"/></svg></button><div class="profile"><svg><use href="#i-user"/></svg><span id="player-name">Piloto local</span></div></div>
     </header>
     <section id="view-session" class="view active" aria-label="Sesión">
-      <div class="hero"><div class="hero-shade"></div><div class="hero-content"><div class="eyebrow"><span class="country-lines">▰ ▰</span><span id="hero-location">TUS MAPAS. TUS TIEMPOS.</span></div><h1 id="hero-stage">Listos para la salida</h1><p id="hero-car">Abre Assetto Corsa Rally y carga un mapa mod</p></div><span class="hero-caption">IMAGEN CONCEPTUAL</span><span class="hero-tag">STAGE EXPORTER</span></div>
+      <div class="hero"><div class="hero-shade"></div><div class="hero-content"><div class="eyebrow"><span class="country-lines">▰ ▰</span><span id="hero-location">TUS MAPAS. TUS TIEMPOS.</span></div><h1 id="hero-stage">Listos para la salida</h1><p id="hero-car">Abre Assetto Corsa Rally y carga un mapa mod</p></div><span class="hero-caption">IMAGEN CONCEPTUAL</span><span class="hero-tag">WRC to ACR</span></div>
       <div class="content">
         <article class="result-panel" id="result-panel">
           <div class="panel-heading"><h2><span class="slashes">//</span><span id="result-heading">ÚLTIMA PASADA</span></h2><div class="result-badges"><span class="badge success" id="result-source"><svg><use href="#i-check"/></svg>Resultado leído del juego</span><span class="badge neutral" id="result-local">Guardado local</span></div></div>
@@ -48,7 +48,7 @@
         <section class="history-panel"><div class="panel-heading"><h2><span class="slashes">//</span>MIS ÚLTIMAS PASADAS</h2><button class="small-link" data-view="history">Ver todas <span>↗</span></button></div><div id="recent-history"></div></section>
       </div>
     </section>
-    <section id="view-history" class="view interior-view" aria-label="Mis tiempos"><div class="page-intro"><div class="eyebrow">CADA PASADA CUENTA</div><h1>Mis tiempos<span>.</span></h1><p>Resultados reales guardados en este PC. Tu próxima referencia está aquí.</p></div><div class="filter-bar"><label>Buscar tramo o coche<input type="search" id="history-search" placeholder="Paleohori, Skoda…"></label><span class="subtle" id="history-summary"></span></div><section class="history-panel"><div id="all-history"></div></section></section>
+    <section id="view-history" class="view interior-view" aria-label="Mis tiempos"><div class="page-intro"><div class="eyebrow">CADA PASADA CUENTA</div><h1>Mis tiempos<span>.</span></h1><p>Al llegar a 20 pasadas, conservamos las 10 más recientes y borramos las antiguas de este PC. Tus récords online permanecen.</p></div><div class="filter-bar"><label>Buscar tramo o coche<input type="search" id="history-search" placeholder="Paleohori, Skoda…"></label><span class="subtle" id="history-summary"></span></div><section class="history-panel"><div id="all-history"></div></section></section>
     <footer class="statusbar"><div><span class="dot" id="status-dot"></span><strong id="status-title">Preparando la sesión</strong><span class="status-divider"></span><span id="status-description">Tus resultados se guardan en este PC.</span></div><button class="icon-button" id="exit-button" aria-label="Cerrar aplicación" title="Guardar y cerrar"><svg><use href="#i-power"/></svg></button></footer>
   </main>
 </div>
