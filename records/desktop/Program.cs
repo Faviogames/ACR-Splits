@@ -11,6 +11,7 @@ internal static class Program
     [STAThread]
     private static void Main()
     {
+        if (StartupUpdate.RedirectToCurrent()) return;
         using var mutex = new Mutex(true, @"Local\ACR_MOD_RECORDS_DESKTOP", out var first);
         if (!first)
         {
@@ -18,6 +19,7 @@ internal static class Program
             if (window != IntPtr.Zero) { ShowWindow(window, 9); SetForegroundWindow(window); }
             return;
         }
+        if (StartupUpdate.Check().GetAwaiter().GetResult()) return;
         ApplicationConfiguration.Initialize();
         Application.Run(new RecordsWindow());
     }
@@ -32,7 +34,7 @@ internal sealed class RecordsWindow : Form
     private readonly WebView2 browser = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(21, 21, 22) };
     private readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(2) };
     private readonly string records = Directory.Exists(Path.Combine(AppContext.BaseDirectory, "records")) ? Path.Combine(AppContext.BaseDirectory, "records") : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
-    private readonly string data = Environment.GetEnvironmentVariable("ACR_RECORDS_DATA") ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "app-data"));
+    private readonly string data = StartupUpdate.DataDirectory;
     private Process? worker;
     private string origin = "", token = "";
     private bool closing, allowClose;

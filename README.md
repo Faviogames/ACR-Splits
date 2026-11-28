@@ -13,7 +13,7 @@ The installer is currently unsigned: Windows SmartScreen may show an unknown pub
 
 Use the **ACR LAPS ONLINE** Start-menu shortcut. Each launch checks this repository's latest stable GitHub release. A newer installer is downloaded automatically from this fixed repository, verified against GitHub's SHA-256 asset digest and applied before the client starts. Without Internet or if verification fails, the installed version starts and the failure is recorded in `%LOCALAPPDATA%\ACRSplits\update.log`.
 
-Versions are stored in `versions/`; settings, encrypted Discord session and captures are stored separately in `data/`. Updates preserve this directory. Existing Stage Exporter installs keep their original data; this installer does not copy or publish it automatically. Do not launch the executable inside `versions/` directly: that bypasses update checks. Old versions are retained; automatic disk cleanup is not implemented.
+Versions are stored in `versions/`; settings, encrypted Discord session and captures are stored separately in `data/`. Updates preserve this directory. Existing Stage Exporter installs keep their original data; this installer does not copy or publish it automatically. Since0.8.7 the native app performs update checks itself; shortcuts pinned to an older version redirect to the selected current version. Old versions are retained; automatic disk cleanup is not implemented.
 
 ## Record
 
@@ -21,18 +21,21 @@ Open the app before starting the stage. Capture starts automatically when the st
 
 ## Build
 
-.NET SDK 10 and PowerShell on Windows x64:
+Requires .NET SDK10, PowerShell and the official [Inno Setup7 compiler](https://jrsoftware.org/inno-setup/downloads) on Windows x64. The compiler is a development tool; it is not bundled in the app.
 
-1. Download the official Python 3.14.0 embeddable Windows x64 archive from https://www.python.org/ftp/python/3.14.0/python-3.14.0-embed-amd64.zip to `records/build-tools/python-3.14.0-embed-amd64.zip`.
-2. Run `./records/build_desktop.ps1`.
-3. Run `records/dist/ACR-Splits-Setup.exe --self-test <absolute-report-path.json>` and check `result: PASS`. This extracts in a temporary directory, rejects unsafe ZIP paths, verifies idempotence and data preservation, and imports the standalone Python/TLS runtime and 27-stage catalogue.
-4. Run `python -m records.test_online` for authentication/DPAPI checks.
+1. Download the official Python3.14.0 embeddable Windows x64 archive to `records/build-tools/python-3.14.0-embed-amd64.zip`.
+2. Run `./records/build_desktop.ps1 -InnoCompiler '<path-to-ISCC.exe>'` (or set `INNO_SETUP_ISCC`).
+3. Run `dotnet run --project records/desktop-tests/UpdaterTests.csproj -c Release`.
+4. Run `./records/test_light_installer.ps1 -Installer './records/dist/ACR-Splits-Setup.exe' -Payload './records/dist/payload' -TestRoot '<new-isolated-directory>'`. This tests fresh install, reinstall, both legacy shortcuts, migration, blocked/failed updates, downgrade prevention, native offline startup/data reuse and uninstall preservation. Test mode confines shortcuts to the fixture and does not register it in Windows.
+5. Existing Python app/language/authentication checks remain applicable. No player run is uploaded for installer tests.
 
-Output: `records/dist/ACR-Splits-Setup.exe` and `SHA256SUMS.txt`.
+Output: `records/dist/ACR-Splits-Setup.exe` and `SHA256SUMS.txt`. Since0.8.7 the installer is native and does not embed another .NET runtime. App/Python/runtime dependencies remain in the application payload. Images are packaged byte-for-byte, without resizing or recompression of their files.
 
-For each new release, increase the version in installer/Program.cs (ReleaseVersion), installer/Installer.csproj, build_desktop.ps1, app.py and ui/index.html. Publish a stable `vX.Y.Z` release with the installer named **ACR-Splits-Setup.exe** and SHA256SUMS.txt. GitHub must provide the asset's SHA-256 `digest` or clients refuse the update. Never replace a published release asset in place. The first release cannot prove an upgrade from a previous public version; test that separately before the next release.
+For each release, update build_desktop.ps1, desktop/ACRModRecords.csproj, app.py, ui/index.html and ui/i18n.js. The build passes this version to installer/ACRSplits.iss. The older installer/Program.cs and Installer.csproj are retained as migration references for0.8.6 and earlier; they are no longer built. The former `--self-test` installer mode is replaced by test_light_installer.ps1.
 
-Only client sources and the stage-name catalogue are included. No game assets, save files, captured traces, sessions, backend secrets or exporter binaries are distributed. .NET, Python and WebView2 components retain their respective licenses. This is an independent community project, not affiliated with the game developer.
+Publish stable `vX.Y.Z` with the fixed **ACR-Splits-Setup.exe** name and SHA256SUMS.txt; GitHub's SHA256 digest is required. Do not replace older release assets. Existing0.8.6 launchers can download the new installer and pass their `--replace` handoff. Installed app checks are restricted to this repository, validate URL/size/digest and fall back to the installed version offline. The installer never force-closes a running app. Previous versions and existing legacy launchers are retained; no user data cleanup is introduced.
+
+Only client sources and the stage-name catalogue are published. No game saves, traces, sessions, backend or exporter binaries. Runtime components retain their licenses. This project is independent of the game developer.
 
 ## Version 0.8.0
 
@@ -64,3 +67,7 @@ New LAPS ONLINE stopwatch artwork in the sidebar, favicon, application and insta
 ## Version 0.8.6
 
 The application version folder now contains only one application executable: **ACR LAPS ONLINE.exe**. The identical ACR MOD RECORDS.exe compatibility copy and stale build files are no longer shipped. Builds use a fresh publish directory. The installer updates known legacy Start-menu shortcuts to the current launcher without creating duplicate application binaries. Older installed versions are retained as before; sessions and captures are preserved. Installer self-test verifies single-executable layout, no legacy build files, shortcut migration and idempotent installation.
+
+## Version 0.8.7
+
+Native lightweight installer; automatic updates move into the existing native app runtime. Existing data paths, sessions and all275 image/icon files are preserved byte-for-byte. Failed version publication preserves the previous active version and shortcuts.

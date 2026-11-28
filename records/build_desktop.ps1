@@ -1,6 +1,7 @@
+param([string]$InnoCompiler = $env:INNO_SETUP_ISCC)
 $ErrorActionPreference = 'Stop'
 $recordsRoot = $PSScriptRoot
-$version = '0.8.6'
+$version = '0.8.7'
 $dist = Join-Path $recordsRoot 'dist'
 $payload = Join-Path $dist ('payload-build-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dist,$payload -Force | Out-Null
@@ -21,10 +22,14 @@ Copy-Item (Join-Path $recordsRoot 'ui') $modules -Recurse -Force
 $catalog = Join-Path $recordsRoot 'stages.json'
 if (!(Test-Path $catalog)) { $catalog = Join-Path $recordsRoot 'website/public/data/stages.json' }
 Copy-Item $catalog (Join-Path $modules 'stages.json') -Force
-Compress-Archive -Path (Join-Path $payload '*') -DestinationPath (Join-Path $dist 'payload.zip') -Force
-dotnet publish (Join-Path $recordsRoot 'installer/Installer.csproj') -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:IncludeNativeLibrariesForSelfExtract=true -o (Join-Path $dist 'setup')
-if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
-Copy-Item (Join-Path $dist 'setup/ACR-Splits-Setup.exe') (Join-Path $dist 'ACR-Splits-Setup.exe') -Force
+if (!$InnoCompiler) {
+    $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+    if ($command) { $InnoCompiler = $command.Source }
+}
+if (!$InnoCompiler -or !(Test-Path -LiteralPath $InnoCompiler)) { throw 'Install official Inno Setup 7 and pass -InnoCompiler <ISCC.exe>, or set INNO_SETUP_ISCC.' }
+& $InnoCompiler '/Qp' "/DAppVersion=$version" "/DPayloadDir=$payload" "/DOutputDir=$dist" (Join-Path $recordsRoot 'installer/ACRSplits.iss')
+if ($LASTEXITCODE -ne 0) { throw 'Native installer build failed' }
+$installerPath = Join-Path $dist 'ACR-Splits-Setup.exe'
 $digest = (Get-FileHash (Join-Path $dist 'ACR-Splits-Setup.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
 "$digest  ACR-Splits-Setup.exe" | Set-Content (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii
 # Replace only the generated, fixed payload directory after the build has succeeded.
