@@ -1,13 +1,15 @@
 $ErrorActionPreference = 'Stop'
 $recordsRoot = $PSScriptRoot
-$version = '0.8.5'
+$version = '0.8.6'
 $dist = Join-Path $recordsRoot 'dist'
-$payload = Join-Path $dist 'payload'
+$payload = Join-Path $dist ('payload-build-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dist,$payload -Force | Out-Null
 dotnet publish (Join-Path $recordsRoot 'desktop/ACRModRecords.csproj') -c Release -r win-x64 --self-contained true -p:Version=$version -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:IncludeNativeLibrariesForSelfExtract=true -o $payload
 if ($LASTEXITCODE -ne 0) { throw 'Desktop build failed' }
-# Compatibility filename for previously installed 0.7 launchers.
-Copy-Item (Join-Path $payload 'ACR LAPS ONLINE.exe') (Join-Path $payload 'ACR MOD RECORDS.exe') -Force
+# Publish into a fresh directory: never ship compatibility copies or stale build files.
+$applicationFiles = @(Get-ChildItem -LiteralPath $payload -File -Filter '*.exe')
+if ($applicationFiles.Count -ne 1 -or $applicationFiles[0].Name -ne 'ACR LAPS ONLINE.exe' -or
+    (Get-ChildItem -LiteralPath $payload -File -Filter 'ACR MOD RECORDS.*')) { throw 'Unexpected application payload layout' }
 $pythonZip = Join-Path $recordsRoot 'build-tools/python-3.14.0-embed-amd64.zip'
 if (!(Test-Path $pythonZip)) { throw 'Download official Python 3.14.0 Windows embeddable x64 archive to build-tools first' }
 Expand-Archive $pythonZip (Join-Path $payload 'python') -Force
@@ -25,6 +27,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
 Copy-Item (Join-Path $dist 'setup/ACR-Splits-Setup.exe') (Join-Path $dist 'ACR-Splits-Setup.exe') -Force
 $digest = (Get-FileHash (Join-Path $dist 'ACR-Splits-Setup.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
 "$digest  ACR-Splits-Setup.exe" | Set-Content (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii
+# Replace only the generated, fixed payload directory after the build has succeeded.
+$currentPayload = Join-Path $dist 'payload'
+if ([IO.Path]::GetFullPath($currentPayload) -ne [IO.Path]::GetFullPath((Join-Path $recordsRoot 'dist/payload'))) { throw 'Unsafe payload directory' }
+if (Test-Path -LiteralPath $currentPayload) { Remove-Item -LiteralPath $currentPayload -Recurse -Force }
+Move-Item -LiteralPath $payload -Destination $currentPayload
 Write-Output "Built $version : $digest"
 
 

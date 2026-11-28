@@ -6,7 +6,7 @@ using System.Text.Json;
 
 internal static class Program
 {
-    const string ReleaseVersion = "0.8.5", Repo = "Faviogames/ACR-Splits";
+    const string ReleaseVersion = "0.8.6", Repo = "Faviogames/ACR-Splits";
     static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ACRSplits");
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
     [STAThread]
@@ -67,8 +67,12 @@ internal static class Program
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 entry.ExtractToFile(destination, false);
             }
-            foreach (var file in new[] { "ACR LAPS ONLINE.exe", "ACR MOD RECORDS.exe", "python/python.exe", "records/app.py", "records/stages.json", "records/ui/index.html" })
+            foreach (var file in new[] { "ACR LAPS ONLINE.exe", "python/python.exe", "records/app.py", "records/stages.json", "records/ui/index.html" })
                 if (!File.Exists(Path.Combine(staging, file))) throw new IOException("Incomplete application payload: " + file);
+            var apps = Directory.GetFiles(staging, "*.exe");
+            if (apps.Length != 1 || Path.GetFileName(apps[0]) != "ACR LAPS ONLINE.exe"
+                || Directory.GetFiles(staging, "ACR MOD RECORDS.*").Length != 0)
+                throw new IOException("Application payload must contain a single current executable");
             Directory.Move(staging, target);
         }
         finally { if (Directory.Exists(staging)) Directory.Delete(staging, true); }
@@ -126,17 +130,26 @@ internal static class Program
             return false;
         }
     }
-    static void Shortcut(string launcher)
+    static void Shortcut(string launcher, string? programs = null)
     {
-        var programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+        programs ??= Environment.GetFolderPath(Environment.SpecialFolder.Programs);
         var link = Path.Combine(programs, "ACR LAPS ONLINE.lnk");
-        var oldLink = Path.Combine(programs, "ACR Splits.lnk");
-        if (!File.Exists(link) && File.Exists(oldLink)) File.Move(oldLink, link);
+        var legacy = new[] { "ACR Splits.lnk", "ACR MOD RECORDS.lnk" }.Select(name => Path.Combine(programs, name)).ToArray();
+        if (!File.Exists(link))
+        {
+            var previous = legacy.FirstOrDefault(File.Exists);
+            if (previous is not null) File.Move(previous, link);
+        }
         var shellType = Type.GetTypeFromProgID("WScript.Shell");
         if (shellType is null) return;
         dynamic shell = Activator.CreateInstance(shellType)!;
-        dynamic shortcut = shell.CreateShortcut(link);
-        shortcut.TargetPath = launcher; shortcut.WorkingDirectory = Home; shortcut.IconLocation = launcher + ",0"; shortcut.Description = "ACR LAPS ONLINE — FOR YOUR MODS"; shortcut.Save();
+        // Existing legacy shortcuts are retargeted; new installs receive only the current name.
+        foreach (var path in new[] { link }.Concat(legacy.Where(File.Exists)))
+        {
+            dynamic shortcut = shell.CreateShortcut(path);
+            shortcut.TargetPath = launcher; shortcut.WorkingDirectory = Path.GetDirectoryName(launcher)!;
+            shortcut.IconLocation = launcher + ",0"; shortcut.Description = "ACR LAPS ONLINE — FOR YOUR MODS"; shortcut.Save();
+        }
     }
     static void SelfTest(string report)
     {
@@ -152,11 +165,29 @@ internal static class Program
             Install(root); Install(root);
             if (File.ReadAllText(saved) != "preserved") throw new IOException("Data lost");
             var folder = Path.Combine(root, "versions", ReleaseVersion);
+            if (Directory.GetFiles(folder, "*.exe").Length != 1 || Directory.GetFiles(folder, "ACR MOD RECORDS.*").Length != 0)
+                throw new IOException("Duplicate or stale application files installed");
+            var programs = Path.Combine(root, "test-shortcuts"); Directory.CreateDirectory(programs);
+            var native = Path.Combine(folder, "ACR LAPS ONLINE.exe");
+            var shellType = Type.GetTypeFromProgID("WScript.Shell") ?? throw new IOException("Shortcut support unavailable");
+            dynamic shell = Activator.CreateInstance(shellType)!;
+            foreach (var name in new[] { "ACR Splits.lnk", "ACR MOD RECORDS.lnk" })
+            {
+                dynamic oldShortcut = shell.CreateShortcut(Path.Combine(programs, name));
+                oldShortcut.TargetPath = Path.Combine(folder, "ACR MOD RECORDS.exe"); oldShortcut.Save();
+            }
+            Shortcut(native, programs);
+            foreach (var link in Directory.GetFiles(programs, "*.lnk"))
+            {
+                dynamic migrated = shell.CreateShortcut(link);
+                if (!string.Equals((string)migrated.TargetPath, native, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("Legacy shortcut still targets the removed executable");
+            }
             var start = new ProcessStartInfo(Path.Combine(folder, "python", "python.exe")) { WorkingDirectory = folder, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             start.ArgumentList.Add("-c"); start.ArgumentList.Add("import ssl,ctypes; from records.app import stage_catalog; c=stage_catalog(); assert len(c)==29; assert {'wrcgkess2full','sandochlbiofull','sandochlbiorevfull','wrcgptss3full','acrxsthi04fullforward'} <= c.keys(); print('PASS standalone Python, TLS, Windows bindings and 29-stage catalogue')");
             using var python = Process.Start(start)!; var output = python.StandardOutput.ReadToEnd(); var errors = python.StandardError.ReadToEnd(); python.WaitForExit();
             if (python.ExitCode != 0) throw new IOException(errors);
-            File.WriteAllText(report, JsonSerializer.Serialize(new { result = "PASS", version = ReleaseVersion, checks = new[] { "isolated extraction", "idempotent installation", "existing session preserved", output.Trim() } }, Json));
+            File.WriteAllText(report, JsonSerializer.Serialize(new { result = "PASS", version = ReleaseVersion, checks = new[] { "isolated extraction", "idempotent installation", "existing session preserved", "one application executable", "no legacy build files", "legacy shortcuts migrated", output.Trim() } }, Json));
         }
         catch (Exception error) { File.WriteAllText(report, JsonSerializer.Serialize(new { result = "FAIL", error = error.ToString() }, Json)); }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }

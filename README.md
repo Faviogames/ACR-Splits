@@ -60,3 +60,7 @@ Recognizes Oxmod Thiérache S1 (`AcrXsThi04FullForward`) and recovers previously
 ## Version 0.8.5
 
 New LAPS ONLINE stopwatch artwork in the sidebar, favicon, application and installer icons. Windows icon includes16,24,32,48,64,128 and256px frames. Sessions, captures and record validation are unchanged.
+
+## Version 0.8.6
+
+The application version folder now contains only one application executable: **ACR LAPS ONLINE.exe**. The identical ACR MOD RECORDS.exe compatibility copy and stale build files are no longer shipped. Builds use a fresh publish directory. The installer updates known legacy Start-menu shortcuts to the current launcher without creating duplicate application binaries. Older installed versions are retained as before; sessions and captures are preserved. Installer self-test verifies single-executable layout, no legacy build files, shortcut migration and idempotent installation.
