@@ -259,5 +259,23 @@
     "country_code": "FR",
     "variant": "S1",
     "source": "Oxmod"
+  },
+  {
+    "id": "WrcgFiSS3Full",
+    "slug": "fi_ss3",
+    "name": "Arvaja",
+    "country": "Finlandia",
+    "country_code": "FI",
+    "variant": "SS3",
+    "source": "WRC to ACR"
+  },
+  {
+    "id": "WrcgFiSS4Full",
+    "slug": "fi_ss4",
+    "name": "Pihlajakoski",
+    "country": "Finlandia",
+    "country_code": "FI",
+    "variant": "SS4",
+    "source": "WRC to ACR"
   }
 ]

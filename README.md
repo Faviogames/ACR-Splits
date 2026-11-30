@@ -76,3 +76,7 @@ The application version folder now contains only one application executable: **A
 ## Version 0.8.7
 
 Native lightweight installer; automatic updates move into the existing native app runtime. Existing data paths, sessions and all275 image/icon files are preserved byte-for-byte. Failed version publication preserves the previous active version and shortcuts.
+
+## Version 0.8.9
+
+Recognizes WRC to ACR Finland stages Arvaja and Pihlajakoski by their exact result IDs. Complete locally captured attempts can be reconciled after restarting. Upload remains confirmed by the pilot. The website validates these routes against independently extracted installed-level splines and race sensors.
