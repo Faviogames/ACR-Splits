@@ -55,6 +55,12 @@ class ChileCatalogueTests(unittest.TestCase):
             self.assertEqual(result['penalty_ms'],2000)
             self.assertTrue(items[0]['can_publish'])
 
+    def test_lousa_recovers_official_result(self):
+        result,items=self.recover('AcrXsPtLousaFullForward')
+        self.assertEqual(result['official_time_ms'],12000)
+        self.assertEqual(result['penalty_ms'],2000)
+        self.assertTrue(items[0]['can_publish'])
+
     def test_unknown_stage_stays_unsupported(self):
         result,items=self.recover('SandoOtherFull')
         self.assertEqual(result['result_status'],'unsupported_stage')

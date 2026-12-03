@@ -277,5 +277,14 @@
     "country_code": "FI",
     "variant": "SS4",
     "source": "WRC to ACR"
+  },
+  {
+    "id": "AcrXsPtLousaFullForward",
+    "slug": "pt_lousa",
+    "name": "Lousã",
+    "country": "Portugal",
+    "country_code": "PT",
+    "variant": "Full",
+    "source": "Hattori Rally"
   }
 ]

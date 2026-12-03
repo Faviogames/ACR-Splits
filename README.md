@@ -80,3 +80,7 @@ Native lightweight installer; automatic updates move into the existing native ap
 ## Version 0.8.9
 
 Recognizes WRC to ACR Finland stages Arvaja and Pihlajakoski by their exact result IDs. Complete locally captured attempts can be reconciled after restarting. Upload remains confirmed by the pilot. The website validates these routes against independently extracted installed-level splines and race sensors.
+
+## Version 0.8.10
+
+Recognizes Hattori Rally Lousã, Portugal (AcrXsPtLousaFullForward). Complete previously unsupported attempts can recover their official result after restart; uploading remains pilot-confirmed.
