@@ -286,5 +286,23 @@
     "country_code": "PT",
     "variant": "Full",
     "source": "Hattori Rally"
+  },
+  {
+    "id": "WrcgJpSS1NightFull",
+    "slug": "jp_ss1n",
+    "name": "Okazaki Night",
+    "country": "Japón",
+    "country_code": "JP",
+    "variant": "SS1 Night",
+    "source": "WRC to ACR · Dypy"
+  },
+  {
+    "id": "WrcgJpSS2Full",
+    "slug": "jp_ss2",
+    "name": "Nagakute",
+    "country": "Japón",
+    "country_code": "JP",
+    "variant": "SS2",
+    "source": "WRC to ACR"
   }
 ]
