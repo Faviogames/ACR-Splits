@@ -68,6 +68,17 @@ class ChileCatalogueTests(unittest.TestCase):
             self.assertEqual(result['penalty_ms'],2000)
             self.assertTrue(items[0]['can_publish'])
 
+    def test_laukaa_recovers_official_result(self):
+        result,items=self.recover('RsgLaukaa01R2Forward')
+        self.assertEqual(result['official_time_ms'],12000)
+        self.assertEqual(result['penalty_ms'],2000)
+        self.assertTrue(items[0]['can_publish'])
+
+    def test_unreviewed_rsg_variant_stays_unsupported(self):
+        result,items=self.recover('RsgLaukaa01R2Reverse')
+        self.assertEqual(result['result_status'],'unsupported_stage')
+        self.assertEqual(items,[])
+
     def test_unknown_stage_stays_unsupported(self):
         result,items=self.recover('SandoOtherFull')
         self.assertEqual(result['result_status'],'unsupported_stage')

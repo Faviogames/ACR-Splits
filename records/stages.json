@@ -304,5 +304,15 @@
     "country_code": "JP",
     "variant": "SS2",
     "source": "WRC to ACR"
+  },
+  {
+    "id": "RsgLaukaa01R2Forward",
+    "slug": "fi_laukaa",
+    "name": "Laukaa",
+    "country": "Finlandia",
+    "country_code": "FI",
+    "variant": "Full",
+    "source": "Larry",
+    "source_url": "https://acr.lari.dev/index.html"
   }
 ]
