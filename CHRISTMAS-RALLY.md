@@ -1,5 +1,7 @@
 # Christmas Rally · Lista de tareas
 
+> **Descargas e instalación de etapas** — Por ahora, generaljudas y Fabio acuerdan directamente qué paquete usar y se encargan de todas las descargas y pruebas de instalación en sus PC, incluida Gold Hill. Los asistentes pueden documentar los resultados que ambos comuniquen. Esta lista no autoriza a los asistentes a descargar, instalar, actualizar ni eliminar etapas.
+
 **Primera meta** — Completar un rally de práctica en dos PC. Cada piloto instala las mismas etapas de Contour, corre con las condiciones acordadas y ve en ACR Splits los mismos tiempos y la misma clasificación.
 
 **Por dónde empezar** — Probar Gold Hill (unos 69 m) en el PC de Fabio (01) y recorrer la interfaz de ACR LAPS ONLINE (02). Si algo ya está resuelto, basta con anotarlo y seguir.
@@ -26,7 +28,7 @@
 
 | ID | Qué comprobar | Responsable y estado | Resultado o siguiente paso |
 | --- | --- | --- | --- |
-| 01 | **Probar Gold Hill en el PC de Fabio.** Con ACR cerrado, instalar la versión acordada. Abrir ACR Splits antes de salir, completar el tramo en Práctica libre y comprobar si aparece el tiempo en el historial. | Libre | Anotar versiones del juego, del paquete y de ACR Splits. Comparar el tiempo del juego con el de la app. Si falta, comprobar el identificador de la etapa. |
+| 01 | **Probar Gold Hill en el PC de Fabio.** Una vez confirmada la instalación de la versión acordada, abrir ACR Splits antes de salir, completar el tramo en Práctica libre y comprobar si aparece el tiempo en el historial. | Libre | Anotar versiones del juego, del paquete y de ACR Splits. Comparar el tiempo del juego con el de la app. Si falta, comprobar el identificador de la etapa. |
 | 01a | **Preparar los instaladores de Contour.** Publicar el instalador de cada etapa y comprobar la instalación limpia y la detección de versiones incorrectas. | generaljudas · Pendiente | Incluir instrucciones para corregir una versión incompatible. |
 | 01b | **Dar soporte de instalación.** Reproducir y corregir los problemas que surjan con los instaladores de Contour. | generaljudas · Pendiente | Registrar cada incidencia y confirmar la solución en el PC afectado. |
 | 02 | **Recorrer ACR LAPS ONLINE de principio a fin.** Seguir el recorrido de abajo en español e inglés. Comprobar cada botón, mensaje y cambio de pantalla. | Libre | Guardar cada problema en la tabla de hallazgos. Separar fallos de funcionamiento de sugerencias visuales. |
