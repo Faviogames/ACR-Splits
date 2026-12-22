@@ -302,7 +302,7 @@ class Engine:
                 status = "waiting_result" if self.recorder.candidate else "recording"
             else:
                 status = "ready" if self.live is not None else "game_closed"
-            return {"app": "ACR MOD RECORDS", "version": "0.8.12", "status": status,
+            return {"app": "ACR MOD RECORDS", "version": "0.8.14", "status": status,
                     "connected": self.live is not None, "auto_capture": bool(self.settings["auto_capture"]),
                     "language": self.settings["language"],
                     "error": self.error, "live": None if self.live is None else {
@@ -433,6 +433,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200, self.server.engine.online.account())
                 except ValueError as error:
                     return self.send(400, {"error": str(error)})
+            if path == "/api/championships":
+                try:
+                    return self.send(200, self.server.engine.online.championships())
+                except ValueError as error:
+                    return self.send(400, {"error": str(error)})
             if path == "/api/leaderboard":
                 stage = parse_qs(urlsplit(self.path).query).get("stage", [""])[0]
                 if not re.fullmatch(r"(?:Wrcg[A-Za-z0-9_]{1,90}|SandoChlBio(?:Rev)?Full|AcrXsThi04FullForward|AcrXsPtLousaFullForward|RsgLaukaa01R2Forward)", stage):
@@ -478,6 +483,11 @@ class Handler(BaseHTTPRequestHandler):
         if token != self.server.token:
             return self.send(403, {"error": "Sesión no autorizada"})
         path = urlsplit(self.path).path
+        if path == "/api/lobby":
+            try:
+                return self.send(200, self.server.engine.online.lobby(body))
+            except ValueError as error:
+                return self.send(400, {"error": str(error)})
         if path == "/api/auth/start":
             try:
                 return self.send(200, {"url": self.server.engine.online.start(self.server.origin)})

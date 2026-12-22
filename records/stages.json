@@ -314,5 +314,23 @@
     "variant": "Full",
     "source": "Larry",
     "source_url": "https://acr.lari.dev/index.html"
+  },
+  {
+    "id": "WrcgTkSS1Full",
+    "slug": "tk_ss1",
+    "name": "Datça",
+    "country": "Turquía",
+    "country_code": "TR",
+    "variant": "SS1",
+    "source": "WRC to ACR"
+  },
+  {
+    "id": "WrcgTkSS2Full",
+    "slug": "tk_ss2",
+    "name": "Çiçekli",
+    "country": "Turquía",
+    "country_code": "TR",
+    "variant": "SS2",
+    "source": "WRC to ACR"
   }
 ]

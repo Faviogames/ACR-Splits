@@ -301,6 +301,18 @@ button:disabled { color: var(--muted); background: var(--raised); }
 .local-chip { padding: 3px 8px; }
 .empty-message { color: var(--muted); font-size: 14px; padding: 24px; text-align: center; line-height: 1.6; }
 .interior-view { padding: 40px var(--gutter); }
+#rally-list { margin-top: 20px; overflow-wrap: anywhere; }
+#rally-list .page-intro, .rally-room { padding: 18px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--panel-radius); margin-bottom: 14px; }
+#rally-list h2 { margin: 0 0 8px; }
+#rally-list p { white-space: pre-wrap; margin: 0 0 12px; }
+.rally-room button { margin: 0 10px 8px 0; }
+.rally-room button[hidden] { display: none; }
+.room-clock { font: bold 32px var(--display); font-variant-numeric: tabular-nums; margin: 8px 0 16px; }
+.room-hint { color: var(--secondary); margin: 8px 0 16px; }
+.room-pilot { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.room-pilot strong { flex: none; color: var(--muted); }
+.room-pilot .ready { color: var(--green); }
+.room-pilot .online { color: var(--amber); }
 .page-intro h1 { font-size: 42px; margin: 12px 0; }
 .page-intro h1 span { color: var(--red); }
 .page-intro p { font-size: 15px; color: var(--secondary); line-height: 1.55; margin: 0 0 28px; }

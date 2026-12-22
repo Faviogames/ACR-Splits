@@ -150,6 +150,9 @@ internal sealed class RecordsWindow : Form
                     if (Uri.TryCreate(loginUrl, UriKind.Absolute, out var login) && login.Scheme == "https" && login.Host == "yhqsxrqzkzroesbxvzka.supabase.co" && login.AbsolutePath == "/auth/v1/authorize" && login.IsDefaultPort && login.UserInfo.Length == 0)
                         Process.Start(new ProcessStartInfo(loginUrl) { UseShellExecute = true });
                     break;
+                case "championships":
+                    Process.Start(new ProcessStartInfo("https://acrsplits.online/#/championships") { UseShellExecute = true });
+                    break;
                 case "website":
                     var stage = message.TryGetProperty("stage", out var stageValue) ? stageValue.GetString() : null;
                     var website = "https://acrsplits.online";

@@ -26,8 +26,9 @@
     <nav aria-label="Principal">
       <button class="nav-item active" data-view="session"><svg><use href="#i-flag"/></svg>Sesión<span class="nav-dot"></span></button>
       <button class="nav-item" data-view="history"><svg><use href="#i-clock"/></svg>Mis tiempos<span class="count" id="history-count">0</span></button>
+      <button class="nav-item" data-view="championships"><svg><use href="#i-flag"/></svg>Campeonatos</button>
     </nav>
-    <div class="sidebar-bottom"><span class="build">VERSIÓN · 0.8.12</span></div>
+    <div class="sidebar-bottom"><span class="build">VERSIÓN · 0.8.14</span></div>
   </aside>
   <main>
     <header class="topbar">
@@ -47,6 +48,16 @@
         </article>
         <section class="history-panel"><div class="panel-heading"><h2><span class="slashes" aria-hidden="true">//</span>MIS ÚLTIMAS PASADAS</h2><button class="small-link" data-view="history">Ver todas <span>↗</span></button></div><div id="recent-history"></div></section>
       </div>
+    </section>
+    <section id="view-championships" class="view interior-view" aria-label="Campeonatos">
+      <div class="page-intro"><div class="eyebrow">INSCRIPCIONES PRIVADAS</div><h1>Campeonatos</h1>
+        <p>Abre el enlace de invitación en la web y usa la misma cuenta de Discord.</p>
+      </div>
+      <div class="result-actions">
+        <button class="primary-button" id="rally-web">Ver en la web</button>
+        <button class="text-button" id="rally-refresh">Actualizar</button>
+      </div>
+      <div id="rally-list" aria-live="polite"></div>
     </section>
     <section id="view-history" class="view interior-view" aria-label="Mis tiempos"><div class="page-intro"><div class="eyebrow">CADA PASADA CUENTA</div><h1>Mis tiempos<span>.</span></h1><p>Al llegar a 20 pasadas, conservamos las 10 más recientes y borramos las antiguas de este PC. Tus récords online permanecen.</p></div><div class="filter-bar"><label>Buscar tramo o coche<input type="search" id="history-search" placeholder="Paleohori, Skoda…"></label><span class="subtle" id="history-summary"></span></div><section class="history-panel"><div id="all-history"></div></section></section>
     <footer class="statusbar"><div><span class="dot" id="status-dot"></span><strong id="status-title">Preparando la sesión</strong><span class="status-divider"></span><span id="status-description">Tus resultados se guardan en este PC.</span></div><button class="icon-button" id="exit-button" aria-label="Cerrar aplicación" title="Guardar y cerrar"><svg><use href="#i-power"/></svg></button></footer>

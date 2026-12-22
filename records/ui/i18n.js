@@ -2,10 +2,22 @@
 const AppI18n=(()=>{
   let language='en';
   const pairs={
+    'Entrar en sala':'Enter lobby','Estoy listo':'Ready','Cancelar listo':'Not ready','Salir de la sala':'Leave lobby',
+    'Hora de salida alcanzada':'Start time reached','Salida en':'Starts in','Listo':'Ready','listos':'ready',
+    'En sala':'In lobby','Fuera de sala':'Away','Solo lectura':'Read only','Mantén esta sala abierta.':'Keep this lobby open.',
+    'Acceso a la sala no disponible.':'Lobby access unavailable.','Sin conexión. Reintentando…':'Offline. Retrying…',
+    'La sala de prueba no inicia el juego ni consume intentos.':'The test lobby does not start the game or count attempts.',
+    'Campeonatos':'Championships','INSCRIPCIONES PRIVADAS':'PRIVATE REGISTRATION',
+    'Abre el enlace de invitación en la web y usa la misma cuenta de Discord.':'Open the invitation link on the website and use the same Discord account.',
+    'Ver en la web':'View on website','Gestionar en la web':'Manage on website',
+    'Entra con Discord y elige tu nombre de piloto.':'Sign in with Discord and choose a pilot name.',
+    'Aún no tienes inscripciones.':'No registrations yet.','Plaza confirmada':'Registered','Inscripciones cerradas':'Registration closed',
+    'Pendiente de aprobación':'Awaiting approval','Solicitud rechazada':'Request declined','Organizador':'Organizer',
+    'No se pudieron consultar las inscripciones.':'Could not load registrations.',
     'Al llegar a 20 pasadas, conservamos las 10 más recientes y borramos las antiguas de este PC. Tus récords online permanecen.':'At 20 saved runs, we keep the 10 most recent and delete older runs from this PC. Your online records remain.',
     'CLASIFICACIÓN ONLINE':'ONLINE LEADERBOARD','Tu posición':'Your position','Tu mejor tiempo':'Your best time','Diferencia con el récord':'Gap to world record','Ver clasificación completa':'View full leaderboard','Actualizar':'Refresh','Posición':'Position','Piloto':'Player','Coche':'Car','Completa un tramo para ver su clasificación.':'Complete a stage to view its leaderboard.','Cargando clasificación…':'Loading leaderboard…','No se pudo cargar la clasificación. Vuelve a intentarlo.':'Could not load the leaderboard. Please try again.','Todavía no hay tiempos publicados.':'No published times yet.',
     'TU PADDOCK':'YOUR PADDOCK','Principal':'Main','Sesión':'Session','Mis tiempos':'My times','Clasificación':'Leaderboards','Ajustes':'Settings',
-    'ACR LAPS ONLINE, sesión':'ACR LAPS ONLINE, session','En este PC':'On this PC','Tus pasadas, bajo tu control.':'Your runs, your control.','VERSIÓN · 0.8.12':'VERSION · 0.8.12',
+    'ACR LAPS ONLINE, sesión':'ACR LAPS ONLINE, session','En este PC':'On this PC','Tus pasadas, bajo tu control.':'Your runs, your control.','VERSIÓN · 0.8.14':'VERSION · 0.8.14',
     'Conectando…':'Connecting…','Captura automática':'Automatic capture','Alternar ventana compacta':'Toggle compact window','Piloto local':'Local driver',
     'TUS MAPAS. TUS TIEMPOS.':'YOUR STAGES. YOUR TIMES.','Listos para la salida':'Ready for the start','Abre Assetto Corsa Rally y carga un mapa mod':'Open Assetto Corsa Rally and load a modded stage',
     'IMAGEN CONCEPTUAL':'CONCEPT IMAGE','ÚLTIMA PASADA':'LATEST RUN','Resultado leído del juego':'Result read from the game','Guardado local':'Saved locally','Conducción':'Driving time','Penalización':'Penalty','Tiempo total':'Total time',

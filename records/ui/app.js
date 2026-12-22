@@ -23,11 +23,163 @@ async function api(path, data) {
   return response.json();
 }
 function showView(view) {
+  if(view!=='championships')closeRoom();
   currentView = view;
+  if(view==='championships')loadChampionships();
   document.querySelectorAll(".view").forEach(node => node.classList.toggle("active", node.id === `view-${view}`));
   document.querySelectorAll(".nav-item").forEach(node => node.classList.toggle("active", node.dataset.view === view));
 
 }
+let rallySession='',rallySequence=0;
+function championshipAccount(){
+  return JSON.stringify([state?.account?.id,state?.account?.name_chosen,AppI18n.language]);
+}
+let activeRoom=null;
+function closeRoom(){
+  const room=activeRoom;
+  if(!room)return;
+  activeRoom=null;
+  clearTimeout(room.poll);
+  clearInterval(room.tick);
+  if(room.driver&&room.account===state?.account?.id&&!room.closed){
+    api('/api/lobby',{op:'leave',event:room.id}).catch(()=>{});
+  }
+}
+function enterRoom(ev){
+  closeRoom();
+  const room=activeRoom={id:ev.id,driver:ev.status==='approved',account:state.account.id};
+  const list=$('rally-list');
+  const panel=document.createElement('section');
+  panel.className='rally-room';
+  function add(tag,label,style){
+    const node=document.createElement(tag);
+    node.textContent=label;
+    if(style)node.className=style;
+    panel.append(node);
+    return node;
+  }
+  add('h2',ev.title);
+  const clock=add('div',t('Conectando…'),'room-clock');
+  clock.setAttribute('role','timer');
+  const ready=add('button',t('Estoy listo'),'primary-button');
+  ready.hidden=true;
+  const leave=add('button',t('Salir de la sala'),'secondary-button');
+  leave.onclick=loadChampionships;
+  const hint=add('div','','room-hint');
+  const roster=add('div','');
+  list.replaceChildren(panel);
+  function finish(){
+    room.closed=true;
+    clearTimeout(room.poll);clearInterval(room.tick);
+    clock.textContent=t('Hora de salida alcanzada');
+    hint.textContent=t('La sala de prueba no inicia el juego ni consume intentos.');
+    ready.hidden=true;
+    roster.replaceChildren();
+  }
+  async function sync(op,value){
+    if(activeRoom!==room||room.closed)return;
+    clearTimeout(room.poll);
+    ready.disabled=true;
+    const sent=performance.now();
+    try{
+      const data=await api('/api/lobby',{event:ev.id,op,ready:value});
+      if(activeRoom!==room||room.closed)return;
+      const now=performance.now();
+      const deadline=(now+sent)/2+Date.parse(data.starts_at)-Date.parse(data.server_now);
+      if(!Number.isFinite(deadline)||now-sent>15000)throw Error();
+      clearInterval(room.tick);
+      function tick(){
+        const s=Math.ceil((deadline-performance.now())/1000);
+        if(s<=0)return finish();
+        const digits=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');
+        const label=t('Salida en')+' '+digits;
+        if(clock.textContent!==label)clock.textContent=label;
+      }
+      tick();
+      if(room.closed)return;
+      room.tick=setInterval(tick,250);
+      const me=data.roster.find(p=>p.self);
+      ready.hidden=!room.driver||!me;
+      ready.disabled=false;
+      ready.textContent=t(me?.ready?'Cancelar listo':'Estoy listo');
+      ready.className=me?.ready?'secondary-button':'primary-button';
+      ready.onclick=()=>sync('ready',!me?.ready);
+      hint.textContent=data.roster.filter(p=>p.ready).length+'/'+data.roster.length+' '+t('listos')+' · '+
+        t(room.driver?'Mantén esta sala abierta.':'Solo lectura');
+      roster.replaceChildren(...data.roster.map(p=>{
+        const row=document.createElement('div'),status=document.createElement('strong');
+        row.className='room-pilot';
+        status.textContent=t(p.ready?'Listo':p.online?'En sala':'Fuera de sala');
+        status.className=p.ready?'ready':p.online?'online':'';
+        row.append(p.name+' · '+p.car,status);
+        return row;
+      }));
+    }catch(error){
+      if(activeRoom!==room||room.closed)return;
+      if(error.message==='closed')return finish();
+      clearInterval(room.tick);
+      ready.hidden=true;
+      roster.replaceChildren();
+      clock.textContent='—';
+      if(['session','unavailable','forbidden','profile'].includes(error.message)){
+        hint.textContent=t('Acceso a la sala no disponible.');
+        return;
+      }
+      hint.textContent=t('Sin conexión. Reintentando…');
+    }
+    room.poll=setTimeout(()=>sync(room.driver?'presence':'lobby'),12000);
+  }
+  sync(room.driver?'presence':'lobby');
+}
+async function loadChampionships(){
+  closeRoom();
+  const sequence=++rallySequence;
+  rallySession=championshipAccount();
+  const list=$('rally-list');
+  text('rally-web','Ver en la web');
+  if(!state?.account?.name_chosen){
+    list.textContent=t('Entra con Discord y elige tu nombre de piloto.');
+    return;
+  }
+  list.textContent=t('Conectando…');
+  try{
+    const data=await api('/api/championships');
+    if(sequence!==rallySequence||championshipAccount()!==rallySession)return;
+    if(data.organizer)text('rally-web','Gestionar en la web');
+    list.replaceChildren();
+    if(!data.events.length)list.textContent=t('Aún no tienes inscripciones.');
+    for(const ev of data.events){
+      const section=document.createElement('section');
+      section.className='page-intro';
+      const status={pending:'Pendiente de aprobación',approved:'Plaza confirmada',rejected:'Solicitud rechazada'};
+      const heading=document.createElement('h2');
+      heading.textContent=ev.title;
+      const line=document.createElement('p');
+      line.textContent=[new Date(ev.starts_at).toLocaleString(AppI18n.language),
+        ev.manage?t('Organizador'):'',ev.status?t(status[ev.status]):'',ev.car,
+        ev.closed?t('Inscripciones cerradas'):''].filter(Boolean).join(' · ');
+      const rules=document.createElement('p');
+      rules.textContent=ev.rules;
+      section.append(heading,line,rules);
+      if(!ev.closed&&(ev.manage||ev.status==='approved')){
+        const enter=document.createElement('button');
+        enter.className='secondary-button';
+        enter.textContent=t('Entrar en sala');
+        enter.onclick=()=>enterRoom(ev);
+        section.append(enter);
+      }
+      list.append(section);
+    }
+  }catch{
+    if(sequence===rallySequence)list.textContent=t('No se pudieron consultar las inscripciones.');
+  }
+}
+$('rally-refresh').addEventListener('click',loadChampionships);
+$('rally-web').addEventListener('click',()=>{
+  if(window.chrome?.webview)window.chrome.webview.postMessage({action:'championships'});
+  else window.open('https://acrsplits.online/#/championships','_blank','noopener,noreferrer');
+});
+window.addEventListener('focus',()=>{if(currentView==='championships'&&!activeRoom)loadChampionships();});
 function historyTable(containerId, items, limit) {
   const container = $(containerId);
   const visible = limit ? items.slice(0,limit) : items;
@@ -100,6 +252,7 @@ function render() {
   const search=$("history-search").value.toLocaleLowerCase(AppI18n.language);
   historyTable("all-history",items.filter(item=>`${item.stage} ${item.car} ${item.country}`.toLocaleLowerCase(AppI18n.language).includes(search)));
   text("history-summary",`${items.length} ${items.length===1?t("pasada guardada"):t("pasadas guardadas")}`);
+  if(currentView==='championships'&&rallySession!==championshipAccount())loadChampionships();
   if(!state.account?.signed_in)accountChecked=false;
   else if(!accountChecked&&!accountLoading)loadAccount();
 }

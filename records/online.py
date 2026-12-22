@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import threading
 import time
 from urllib.error import HTTPError, URLError
@@ -181,6 +182,30 @@ class Online:
             self.pending = None
             self.profile = None
             self.path.unlink(missing_ok=True)
+
+    def championships(self):
+        response = request_json(SITE + "/api/championships",
+                                headers={"Authorization": "Bearer " + self.access_token()})
+        if not isinstance(response, dict) or not isinstance(response.get("events"), list):
+            raise ValueError("No se pudieron consultar las inscripciones.")
+        # The desktop view only needs the signed-in pilot's summary.
+        keys = ("id", "title", "starts_at", "status", "car", "rules", "manage", "closed")
+        return {"organizer": response.get("organizer") is True,
+                "events": [{key: event.get(key) for key in keys}
+                           for event in response["events"] if isinstance(event, dict)]}
+
+    def lobby(self, body):
+        event, op = body.get("event"), body.get("op")
+        if (op not in ("presence", "ready", "leave", "lobby") or not isinstance(event, str)
+                or not re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", event)):
+            raise ValueError("invalid")
+        payload = {"event": event, "op": op}
+        if op == "ready":
+            if not isinstance(body.get("ready"), bool):
+                raise ValueError("invalid")
+            payload["ready"] = body["ready"]
+        return request_json(SITE + "/api/championships", payload,
+                            {"Authorization": "Bearer " + self.access_token()})
 
     def publish(self, payload):
         return request_json(SITE + "/api/publish", payload, {"Authorization": "Bearer " + self.access_token()})

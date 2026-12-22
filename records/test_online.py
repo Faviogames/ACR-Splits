@@ -50,6 +50,28 @@ def main():
             assert calls[0][1] == {'name':'Piloto Permanente'} and calls[1][1] is None
         finally:
             online_module.request_json = previous_request
+        event = '00000000-0000-4000-8000-000000000001'
+        def competition_request(url, data=None, headers=None):
+            assert url == online_module.SITE + '/api/championships'
+            assert headers == {'Authorization': 'Bearer fixture-a'}
+            if data is None:
+                return {'events': [{'id': event, 'invite': 'private', 'entries': []}]}
+            assert data == {'op': 'ready', 'event': event, 'ready': True}
+            return {'roster': []}
+        try:
+            online_module.request_json = competition_request
+            row = client.championships()['events'][0]
+            assert row['id'] == event and 'invite' not in row and 'entries' not in row
+            assert client.lobby(dict(op='ready', event=event, ready=True, pilot='other', administrator=True)) == {'roster': []}
+            for invalid in [dict(op='approve', event=event), dict(op='presence', event='bad'),
+                            dict(op='ready', event=event, ready=1)]:
+                try:
+                    client.lobby(invalid)
+                except ValueError:
+                    continue
+                raise AssertionError('Invalid lobby operation accepted')
+        finally:
+            online_module.request_json = previous_request
         client.logout()
         assert not client.path.exists() and not client.status()['signed_in']
         path = Path(directory) / 'attempt.json'
