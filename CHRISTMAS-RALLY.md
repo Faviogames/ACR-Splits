@@ -2,14 +2,20 @@
 
 **Primera meta** — Completar un rally de práctica en dos PC. Cada piloto instala las mismas etapas de Contour, corre con las condiciones acordadas y ve en ACR Splits los mismos tiempos y la misma clasificación.
 
-**Por dónde empezar** — Probar una etapa en el PC de Fabio (01) y recorrer la interfaz de ACR LAPS ONLINE (02). Si algo ya está resuelto, basta con anotarlo y seguir.
+**Por dónde empezar** — Probar Gold Hill (unos 69 m) en el PC de Fabio (01) y recorrer la interfaz de ACR LAPS ONLINE (02). Si algo ya está resuelto, basta con anotarlo y seguir.
+
+### Punto de partida para el ensayo
+
+- **Prueba rápida (01, 06).** Usaremos Gold Hill para repetir el ciclo de instalación, captura y envío. Falta confirmar que ambos PC usan el mismo paquete y que ACR Splits reconoce su identificador. Para comprobar el recorrido completo, repetir después con una etapa larga, por ejemplo [El Habal – La Noria](https://generaljudas.github.io/contour-track-painter/#el-habal).
+- **Prueba local simulada (08), 14/12/2026.** En una ruta ficticia de 69 m, la app distinguió dos pasadas del mismo coche. La primera dio 6 s y la segunda 8 s más 1 s de penalización. El total de la segunda fue 9 s. Quedan pendientes la prueba en el juego, el envío y la comparación entre los dos PC.
+- **Propuesta para 07–09.** Correr Gold Hill dos veces como TC1 y TC2 en un evento privado. Guardar cada resultado por piloto, evento, número de especial e intento. Comprobar que una segunda pasada más lenta cuenta, que reenviarla no duplica el tiempo y que quien solo termina TC1 sigue pendiente. La tabla habitual de récords conserva la mejor marca por piloto, coche y tramo.
 
 ## Cómo usar esta lista
 
 **Cada persona elige sus tareas.** Las filas con `Libre` están abiertas a cualquiera. Solo añade tu propio nombre. Si quieres ayudar en una tarea compartida, añade tu nombre junto al de quien ya se apuntó.
 
 1. **Tomar una tarea.** Cambia `Libre` por `Tu nombre · Pendiente`. Al empezar, marca `En curso`. Si necesitas ayuda, escribe `Bloqueada` y qué falta.
-2. **Confirmar el resultado.** Escribe `Tu nombre · Hecha`, la fecha y una prueba breve, por ejemplo «Instalé El Habal, apareció en Práctica libre y llegué a la meta».
+2. **Confirmar el resultado.** Escribe `Tu nombre · Hecha`, la fecha y una prueba breve, por ejemplo «Instalé Gold Hill, apareció en Práctica libre y llegué a la meta».
 3. **Dejar algo para después.** Cualquiera puede marcar `Más adelante` o `No hace falta`. Añade tu nombre y el motivo. Conserva la fila para recordar la decisión.
 
 **Editar en GitHub** — Abre este archivo en `Faviogames/ACR-Splits`, rama `main`. Pulsa el lápiz, cambia el texto entre las barras `|` de una fila y comprueba **Preview**. En **Commit changes…** escribe «Tomo la tarea 01» y guarda.
@@ -20,7 +26,7 @@
 
 | ID | Qué comprobar | Responsable y estado | Resultado o siguiente paso |
 | --- | --- | --- | --- |
-| 01 | **Probar una etapa en el PC de Fabio.** Con ACR cerrado, elegir una sola edición de [El Habal – La Noria](https://generaljudas.github.io/contour-track-painter/#el-habal). Verificar que aparece en Práctica libre, se puede iniciar y se llega a la meta. | Libre | Anotar versión del juego, instalador y cualquier paso confuso. |
+| 01 | **Probar Gold Hill en el PC de Fabio.** Con ACR cerrado, instalar la versión acordada. Abrir ACR Splits antes de salir, completar el tramo en Práctica libre y comprobar si aparece el tiempo en el historial. | Libre | Anotar versiones del juego, del paquete y de ACR Splits. Comparar el tiempo del juego con el de la app. Si falta, comprobar el identificador de la etapa. |
 | 01a | **Preparar los instaladores de Contour.** Publicar el instalador de cada etapa y comprobar la instalación limpia y la detección de versiones incorrectas. | generaljudas · Pendiente | Incluir instrucciones para corregir una versión incompatible. |
 | 01b | **Dar soporte de instalación.** Reproducir y corregir los problemas que surjan con los instaladores de Contour. | generaljudas · Pendiente | Registrar cada incidencia y confirmar la solución en el PC afectado. |
 | 02 | **Recorrer ACR LAPS ONLINE de principio a fin.** Seguir el recorrido de abajo en español e inglés. Comprobar cada botón, mensaje y cambio de pantalla. | Libre | Guardar cada problema en la tabla de hallazgos. Separar fallos de funcionamiento de sugerencias visuales. |
