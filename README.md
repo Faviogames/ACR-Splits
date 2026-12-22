@@ -24,6 +24,10 @@ Open the app before starting the stage. Capture starts automatically when the st
 
 At 20 saved runs, the app deletes the oldest local runs and their full telemetry files, keeping the 10 most recent. The rule runs at startup and after saving a new result; 11–19 runs remain until the next threshold. Deleted local runs cannot be uploaded later, so upload any result you want to share before it ages out. Results already uploaded remain online. Incomplete or unrecognized attempts, save reports, settings and account sessions are not deleted by this rule.
 
+## Desktop design
+
+[Brand and UI guidelines](docs/brand/README.md) cover the logo, colors, typography and controls. The [illustrated review](docs/brand/ACR-LAPS-ONLINE.pdf) compares Session, My times, compact mode and confirmation dialogs before and after the refresh.
+
 ## Build
 
 Requires .NET SDK10, PowerShell and the official [Inno Setup7 compiler](https://jrsoftware.org/inno-setup/downloads) on Windows x64. The compiler is a development tool; it is not bundled in the app.
