@@ -1,4 +1,4 @@
-# Build the Windows icon from the same artwork used in the sidebar.
+# Build the Windows icon from the symbol-only PNG exported from logo.svg.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $source = [Drawing.Image]::FromFile((Join-Path $PSScriptRoot 'ui/assets/laps-online-logo-v2.png'))

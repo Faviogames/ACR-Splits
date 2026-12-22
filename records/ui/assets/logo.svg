@@ -1,1 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#ff303b" d="M7 48 28 16h12L19 48zm20 0 21-32h12L39 48z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title">
+  <title id="title">ACR LAPS ONLINE</title>
+  <!-- Export this square alone for the favicon and Windows icon. -->
+  <svg id="stopwatch" x="46" y="0" width="108" height="108" viewBox="0 0 100 100">
+    <g transform="translate(50 55) skewX(-10) translate(-50 -55)">
+      <circle fill="#13161b" cx="50" cy="55" r="43"/>
+      <path fill="#f6f7fa" d="M36 1h28v8H36z"/>
+      <path fill="none" stroke="#f6f7fa" stroke-width="11"
+            d="M72 25.25a37 37 0 1 0 11.6 14.25"/>
+      <path fill="#ff3948" d="M90 16 56 62a9.22 9.22 0 1 1-13-13Z"/>
+    </g>
+  </svg>
+  <!-- Custom outlined lettering keeps the lockup independent of system fonts. -->
+  <g fill="#f6f7fa" fill-rule="evenodd" transform="translate(14 118) skewX(-14)">
+    <path d="M0 0h13v29h20l-5 11H0Z"/>
+    <path d="M34 40 54 0h19l9 40H68l-1-6H51l-3 6ZM56 24h9L63 10Z"/>
+    <path d="M86 0h32q11 0 11 10v9q0 10-11 10H99v11H86Zm13 10v9h14q3 0 3-3v-3q0-3-3-3Z"/>
+    <path d="M176 0v10h-27q-3 0-3 2.5t3 2.5h15q11 0 11 10v5q0 10-11 10h-32V30h27q3 0 3-2.5t-3-2.5h-15q-11 0-11-10v-5q0-10 11-10Z"/>
+  </g>
+  <g fill="#ff3948" fill-rule="evenodd" transform="translate(35 170) skewX(-14)">
+    <path d="M5 0h8q5 0 5 5v8q0 5-5 5H5q-5 0-5-5V5q0-5 5-5Zm1 4Q5 4 5 6v6q0 2 1 2h6q1 0 1-2V6q0-2-1-2Z"/>
+    <path id="n" d="M26 18V0h5l8 10V0h5v18h-5L31 8v10Z"/>
+    <path d="M52 0h5v14h10v4H52ZM75 0h5v18h-5Z"/>
+    <use href="#n" x="62"/>
+    <path d="M114 0h16v4h-11v3h10v4h-10v3h11v4h-16Z"/>
+  </g>
+</svg>

@@ -21,7 +21,7 @@
 </defs></svg>
 <div class="shell">
   <aside class="sidebar">
-    <a class="brand" href="#" aria-label="ACR LAPS ONLINE, sesión"><img src="/assets/laps-online-logo-v2.png" alt="ACR LAPS ONLINE" width="164" height="164"></a>
+    <a class="brand" href="#" aria-label="ACR LAPS ONLINE, sesión"><img src="/assets/logo.svg" alt="ACR LAPS ONLINE" width="164" height="164"></a>
 
     <nav aria-label="Principal">
       <button class="nav-item active" data-view="session"><svg><use href="#i-flag"/></svg>Sesión<span class="nav-dot"></span></button>
@@ -36,16 +36,16 @@
       <div class="topbar-right"><select id="language-select" aria-label="Idioma" title="Idioma"><option value="en">EN</option><option value="es">ES</option></select><button class="icon-button" id="compact-button" title="Alternar ventana compacta" aria-label="Alternar ventana compacta"><svg><use href="#i-expand"/></svg></button><div class="profile"><svg><use href="#i-user"/></svg><span id="player-name">Piloto local</span></div></div>
     </header>
     <section id="view-session" class="view active" aria-label="Sesión">
-      <div class="hero"><div class="hero-shade"></div><div class="hero-content"><div class="eyebrow"><span class="country-lines">▰ ▰</span><span id="hero-location">TUS MAPAS. TUS TIEMPOS.</span></div><h1 id="hero-stage">Listos para la salida</h1><p id="hero-car">Abre Assetto Corsa Rally y carga un mapa mod</p></div><span class="hero-caption">IMAGEN CONCEPTUAL</span><span class="hero-tag">WRC to ACR</span></div>
+      <div class="hero"><div class="hero-shade"></div><div class="hero-content"><div class="eyebrow"><span class="country-lines" aria-hidden="true">▰ ▰</span><span id="hero-location">TUS MAPAS. TUS TIEMPOS.</span></div><h1 id="hero-stage">Listos para la salida</h1><p id="hero-car">Abre Assetto Corsa Rally y carga un mapa mod</p></div><span class="hero-caption">IMAGEN CONCEPTUAL</span><span class="hero-tag">WRC to ACR</span></div>
       <div class="content">
         <article class="result-panel" id="result-panel">
-          <div class="panel-heading"><h2><span class="slashes">//</span><span id="result-heading">ÚLTIMA PASADA</span></h2><div class="result-badges"><span class="badge success" id="result-source"><svg><use href="#i-check"/></svg>Resultado leído del juego</span><span class="badge neutral" id="result-local">Guardado local</span></div></div>
+          <div class="panel-heading"><h2><span class="slashes" aria-hidden="true">//</span><span id="result-heading">ÚLTIMA PASADA</span></h2><div class="result-badges"><span class="badge success" id="result-source"><svg><use href="#i-check"/></svg>Resultado leído del juego</span><span class="badge neutral" id="result-local">Guardado local</span></div></div>
           <div class="timer" id="main-timer">—<span>:</span>—</div>
           <div class="timing-breakdown"><div><span>Conducción</span><strong id="raw-time">—</strong></div><div><span>Penalización</span><strong id="penalty-time">—</strong></div><div><span>Tiempo total</span><strong id="total-time">—</strong></div></div>
           <div class="result-actions"><button class="primary-button" id="publish-button">Publicar resultado<svg><use href="#i-arrow"/></svg></button><button class="text-button" id="export-button" hidden><svg><use href="#i-download"/></svg>Exportar resultado</button></div>
           <p class="action-note" id="action-note">Guardado en este PC. Tú decides qué compartes.</p>
         </article>
-        <section class="history-panel"><div class="panel-heading"><h2><span class="slashes">//</span>MIS ÚLTIMAS PASADAS</h2><button class="small-link" data-view="history">Ver todas <span>↗</span></button></div><div id="recent-history"></div></section>
+        <section class="history-panel"><div class="panel-heading"><h2><span class="slashes" aria-hidden="true">//</span>MIS ÚLTIMAS PASADAS</h2><button class="small-link" data-view="history">Ver todas <span>↗</span></button></div><div id="recent-history"></div></section>
       </div>
     </section>
     <section id="view-history" class="view interior-view" aria-label="Mis tiempos"><div class="page-intro"><div class="eyebrow">CADA PASADA CUENTA</div><h1>Mis tiempos<span>.</span></h1><p>Al llegar a 20 pasadas, conservamos las 10 más recientes y borramos las antiguas de este PC. Tus récords online permanecen.</p></div><div class="filter-bar"><label>Buscar tramo o coche<input type="search" id="history-search" placeholder="Paleohori, Skoda…"></label><span class="subtle" id="history-summary"></span></div><section class="history-panel"><div id="all-history"></div></section></section>
