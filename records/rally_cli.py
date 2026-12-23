@@ -35,15 +35,20 @@ def request(body):
 def run(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="op", required=True)
-    for op in ("permissions", "catalog", "overview", "live"):
+    for op in ("permissions", "catalog", "overview", "live", "website"):
         commands.add_parser(op)
     for op in ("preview", "create"):
         commands.add_parser(op).add_argument("file", type=Path, help="rally JSON file")
-    for op in ("status", "join", "start", "retire", "wait"):
+    for op in ("status", "join", "start", "retire", "wait", "enter_online", "sync"):
         sub = commands.add_parser(op)
         sub.add_argument("event")
         if op in ("start", "retire"):
             sub.add_argument("--stage", type=int, required=True, dest="ss")
+        if op == "start":
+            sub.add_argument("--continuous", action="store_true", help="load subsequent stages from service park")
+        if op == "enter_online":
+            sub.add_argument("--confirm", required=True, action="store_true",
+                             help="share verified times and route samples with ACR Splits")
         if op == "retire":
             sub.add_argument("--confirm", required=True, action="store_true", help="permanently end this entry")
         if op == "wait":
@@ -54,6 +59,8 @@ def run(argv):
         if not isinstance(plan, dict) or set(plan) != {"title", "car", "stages"}:
             raise ValueError("invalid_plan")
         args.update(plan)
+    if args.pop("continuous", False):
+        args["op"] = "start_auto"
     args.pop("confirm", None)
     if args["op"] == "wait":
         deadline = time.monotonic() + args.pop("timeout")
@@ -62,13 +69,13 @@ def run(argv):
             result = request(args)
             if result["state"] == "interrupted":
                 raise ValueError("interrupted")
-            if result["state"] not in ("ready", "launching", "driving"):
+            if result["state"] not in ("ready", "launching", "driving") and result["transition"] != "waiting":
                 return result
             if time.monotonic() >= deadline:
                 raise ValueError("timeout")
             time.sleep(1)
     result = request(args)
-    if args["op"] in ("start", "join", "retire"):
+    if args["op"] in ("start", "start_auto", "join", "retire"):
         return request({"op": "status", "event": args["event"]})
     return result
 

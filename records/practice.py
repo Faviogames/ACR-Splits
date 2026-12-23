@@ -1,10 +1,13 @@
-"""One-PC rehearsal. No production championship writes or public uploads."""
+"""Local rehearsals and explicitly enrolled ACR Splits championship starts."""
 from contextlib import contextmanager
 import json
 import os
+import re
 import sqlite3
+import threading
 import uuid
 
+from records.online import publication_payload
 from records.quick_drive import PracticeError, QuickDrive, require
 
 
@@ -18,6 +21,8 @@ def configured(engine):
 class Practice:
     def __init__(self, engine, mode, launcher):
         self.engine, self.mode, self.launcher = engine, mode, launcher
+        self.continuous_ticket = None
+        self.travel = None
         self.path = engine.data / "practice.sqlite3"
         with self.transaction() as db:
             db.executescript("""
@@ -30,6 +35,10 @@ class Practice:
                     ticket TEXT UNIQUE, request TEXT, trace TEXT UNIQUE,
                     result TEXT UNIQUE, raw INTEGER, penalty INTEGER, total INTEGER,
                     PRIMARY KEY(rally, pilot, ss));
+                CREATE TABLE IF NOT EXISTS linked(
+                    rally TEXT PRIMARY KEY, championship TEXT, pilot TEXT, UNIQUE(championship,pilot));
+                CREATE TABLE IF NOT EXISTS bookings(
+                    rally TEXT, ss INTEGER, ticket TEXT UNIQUE, receipt TEXT, PRIMARY KEY(rally,ss));
                 CREATE UNIQUE INDEX IF NOT EXISTS one_game ON starts((1))
                     WHERE state IN ('launching','ready','driving');
             """)
@@ -66,6 +75,16 @@ class Practice:
         pilot = self.pilot()
         require(self.organizer(), "forbidden")
         title, car, rows = body["title"], body["car"], body["stages"]
+        route = self.validate(title, car, rows)
+        require(pilot == self.pilot(), "login")
+        if preview:
+            return {"title": title.strip(), "stages": route}
+        event = uuid.uuid4().hex
+        with self.transaction() as db:
+            db.execute("INSERT INTO rallies VALUES (?,?,?)", (event, title.strip(), json.dumps(route)))
+        return {"event": event}
+
+    def validate(self, title, car, rows):
         require(isinstance(title, str) and 0 < len(title.strip()) <= 64)
         require(isinstance(rows, list) and 1 <= len(rows) <= 12)
         catalog = self.launcher.catalog()
@@ -81,24 +100,54 @@ class Practice:
             require(row["snow_percent"] == 0 or stage["snow"])
             require(row["wetness_percent"] >= catalog["minimum"].get(row["weather"], 0), "wetness")
             route.append(self.launcher.preview(dict(row, car=car)))
+        return route
+
+    def remote(self, pilot, event, action, **data):
+        require(pilot != "local-pilot" and pilot == self.pilot(), "login")
+        try:
+            answer = self.engine.online.rally(pilot, event, action, **data)
+        except (OSError, ValueError):
+            raise PracticeError("server") from None
+        require(isinstance(answer, dict) and answer.get("event") == event, "server")
+        return answer
+
+    def enter_online(self, championship):
+        require(isinstance(championship, str) and str(uuid.UUID(championship)) == championship)
+        pilot = self.pilot()
+        data = self.remote(pilot, championship, "route")
+        stages = data["stages"]
+        keys = ("stage", "time_of_day", "weather", "wetness_percent", "snow_percent")
+        require(isinstance(stages, list) and 1 <= len(stages) <= 12)
+        route = self.validate(data["title"], stages[0]["car"], [{k: s[k] for k in keys} for s in stages])
+        require(route == stages, "mismatch")
         require(pilot == self.pilot(), "login")
-        if preview:
-            return {"title": title.strip(), "stages": route}
-        event = uuid.uuid4().hex
         with self.transaction() as db:
-            db.execute("INSERT INTO rallies VALUES (?,?,?)", (event, title.strip(), json.dumps(route)))
+            row = db.execute("""SELECT r.id,r.route FROM rallies r JOIN linked l ON l.rally=r.id
+                                WHERE championship=? AND pilot=?""", (championship, pilot)).fetchone()
+            if row:
+                require(json.loads(row["route"]) == route, "mismatch")
+                return {"event": row["id"]}
+            event = uuid.uuid4().hex
+            db.execute("INSERT INTO rallies VALUES (?,?,?)", (event, data["title"], json.dumps(route)))
+            db.execute("INSERT INTO linked VALUES (?,?,?)", (event, championship, pilot))
+            db.execute("INSERT INTO entries VALUES (?,?)", (event, pilot))
         return {"event": event}
 
     def overview(self, event=None):
         pilot = self.pilot()
         with self.transaction() as db:
             events = []
-            for r in db.execute("""SELECT r.*, e.pilot FROM rallies r LEFT JOIN entries e
-                    ON e.rally=r.id AND e.pilot=? WHERE (? IS NULL OR r.id=?)
-                    ORDER BY r.rowid DESC""", (pilot, event, event)):
-                attempts = db.execute("""SELECT ss,state,raw,penalty,total,request IS NOT NULL AS park_confirmed FROM starts
-                    WHERE rally=? AND pilot=? ORDER BY ss""", (r["id"], pilot))
-                events.append({"id": r["id"], "title": r["title"], "stages": json.loads(r["route"]),
+            for r in db.execute("""SELECT r.*, e.pilot, l.championship FROM rallies r
+                    LEFT JOIN linked l ON l.rally=r.id LEFT JOIN entries e ON e.rally=r.id AND e.pilot=?
+                    WHERE (l.rally IS NULL OR l.pilot=?) AND (? IS NULL OR r.id=?)
+                    ORDER BY r.rowid DESC""", (pilot, pilot, event, event)):
+                attempts = db.execute("""SELECT s.ss,state,raw,penalty,total,receipt,
+                    request IS NOT NULL AS park_confirmed FROM starts s LEFT JOIN bookings b ON b.ticket=s.ticket
+                    WHERE s.rally=? AND pilot=? ORDER BY s.ss""", (r["id"], pilot))
+                travel = self.travel
+                events.append({"championship": r["championship"],
+                               "transition": travel[2] if travel and travel[:2] == (r["id"], pilot) else None,
+                               "id": r["id"], "title": r["title"], "stages": json.loads(r["route"]),
                                "joined": bool(r["pilot"]), "attempts": [
                                    dict(a, park_confirmed=bool(a["park_confirmed"])) for a in attempts]})
         return {"events": events, "local": pilot == "local-pilot"}
@@ -116,6 +165,8 @@ class Practice:
                 state = attempts[-1]["state"]
             else:
                 state = "complete" if len(finished) == len(item["stages"]) else "joined"
+        if item["championship"] and any(not a["receipt"] for a in finished):
+            state = "pending"
         return dict(item, state=state, total_ms=sum(a["total"] for a in finished),
                     next_stage=len(finished) + 1 if state == "joined" else None)
 
@@ -123,13 +174,15 @@ class Practice:
         require(isinstance(event, str))
         pilot = self.pilot()
         with self.transaction() as db:
-            require(db.execute("SELECT 1 FROM rallies WHERE id=?", (event,)).fetchone())
+            require(db.execute("SELECT 1 FROM rallies WHERE id=? AND id NOT IN (SELECT rally FROM linked)", (event,)).fetchone())
             added = db.execute("INSERT OR IGNORE INTO entries VALUES (?,?)", (event, pilot))
             require(added.rowcount == 1, "joined")
         return {}
 
-    def start(self, event, ss):
+    def start(self, event, ss, *, continuous=False, parent=None):
         pilot = self.pilot()
+        if parent:
+            require(pilot == parent["pilot"] and event == parent["rally"] and ss == parent["ss"] + 1, "login")
         require(isinstance(event, str) and type(ss) is int and ss >= 1)
         with self.transaction() as db:
             row = db.execute("""SELECT route FROM rallies JOIN entries ON entries.rally=rallies.id
@@ -138,23 +191,52 @@ class Practice:
             route = json.loads(row["route"])
             require(ss <= len(route), "locked")
             stage = route[ss - 1]
+            link = db.execute("SELECT * FROM linked WHERE rally=?", (event,)).fetchone()
+            if link:
+                require(link["pilot"] == pilot, "login")
+                require(db.execute("SELECT count(*) FROM bookings WHERE rally=? AND receipt IS NOT NULL",
+                                   (event,)).fetchone()[0] == ss - 1, "locked")
 
         # Only the frozen route supplies CLI arguments. Do slow checks outside the capture lock.
-        self.launcher.check_closed()
-        require(self.launcher.preview(stage) == stage, "mismatch")
+        if not parent:
+            self.launcher.check_closed()
+        preview = self.launcher.preview(stage, continuous=True) if continuous else self.launcher.preview(stage)
+        require(preview == stage, "mismatch")
+        if parent:
+            require(self.launcher.at_park(parent["request"]), "park_lost")
         ticket = uuid.uuid4().hex
         with self.engine.lock, self.transaction() as db:
-            require(self.pilot() == pilot, "login")
+            require(self.pilot() == pilot and not self.engine.stop.is_set(), "login")
             require(self.engine.settings["auto_capture"] and self.engine.report is not None
                     and not self.engine.error and not self.engine.recorder.active, "capture")
             previous = db.execute("SELECT state FROM starts WHERE rally=? AND pilot=?", (event, pilot)).fetchall()
             require(len(previous) == ss - 1 and all(a["state"] == "finished" for a in previous), "locked")
+            if link:
+                db.execute("INSERT OR IGNORE INTO bookings(rally,ss,ticket) VALUES (?,?,?)", (event, ss, ticket))
+                ticket = db.execute("SELECT ticket FROM bookings WHERE rally=? AND ss=?", (event, ss)).fetchone()[0]
             inserted = db.execute("""INSERT OR IGNORE INTO starts(rally,pilot,ss,state,ticket)
                                      VALUES (?,?,?,'launching',?)""", (event, pilot, ss, ticket))
             require(inserted.rowcount == 1, "busy")
+            self.travel = None
+            self.continuous_ticket = ticket if continuous and ss < len(route) else None
+        if link:
+            # A lost reservation reply is safe to retry with the same ticket. No launch yet.
+            try:
+                reply = self.remote(pilot, link["championship"], "reserve", ss=ss, ticket=ticket, stage=stage)
+                require(reply.get("ticket") == ticket and reply.get("ss") == ss, "server")
+                require(self.pilot() == pilot and not self.engine.stop.is_set(), "login")
+            except Exception:
+                with self.transaction() as db:
+                    db.execute("DELETE FROM starts WHERE ticket=? AND state='launching'", (ticket,))
+                if parent:
+                    self.travel = (event, pilot, "paused")
+                raise
         # Commit before Steam starts. Ambiguous launches always keep their one attempt.
         try:
-            request = self.launcher.start(stage)
+            if continuous:
+                request = self.launcher.start(stage, continuous=True, previous=parent["request"] if parent else None)
+            else:
+                request = self.launcher.start(stage)
         except Exception:
             with self.transaction() as db:
                 db.execute("UPDATE starts SET state='interrupted' WHERE ticket=?", (ticket,))
@@ -210,14 +292,74 @@ class Practice:
                 return False
             updated = db.execute("""UPDATE OR IGNORE starts SET state='finished',result=?,raw=?,penalty=?,total=?
                                     WHERE ticket=?""", (proof["result_id"], raw, penalty, total, row["ticket"]))
-            return updated.rowcount == 1
+            accepted = updated.rowcount == 1
+        return accepted
+
+    def saved(self, ticket):
+        """The capture is on disk. No network calls on the recorder thread."""
+        with self.transaction() as db:
+            row = db.execute("""SELECT s.*,l.championship FROM starts s LEFT JOIN linked l ON s.rally=l.rally
+                                WHERE s.ticket=? AND s.state='finished'""", (ticket,)).fetchone()
+        auto = self.continuous_ticket == ticket
+        if auto:
+            self.continuous_ticket = None
+            self.travel = (row["rally"], row["pilot"], "waiting")
+        if auto or row["championship"]:
+            threading.Thread(target=self.advance, args=(dict(row), auto), daemon=True).start()
+
+    def sync(self, event):
+        pilot = self.pilot()
+        with self.transaction() as db:
+            row = db.execute("""SELECT s.*,l.championship FROM starts s JOIN linked l ON s.rally=l.rally
+                JOIN bookings b ON b.ticket=s.ticket WHERE s.pilot=? AND s.rally=? AND s.state='finished'
+                AND b.receipt IS NULL""", (pilot, event)).fetchone()
+        if row:
+            folder = self.engine.data / "captures"
+            path = (folder / row["trace"]).with_suffix(".json")
+            require(path.resolve().parent == folder.resolve(), "mismatch")
+            run = publication_payload(path)
+            require((run["result_hash"], run["raw_time_ms"], run["penalty_ms"]) ==
+                    (row["result"], row["raw"], row["penalty"]), "mismatch")
+            answer = self.remote(pilot, row["championship"], "finish", ticket=row["ticket"], ss=row["ss"],
+                                 run=run, total_ms=row["total"])
+            receipt = answer.get("receipt")
+            require(answer.get("ticket") == row["ticket"] and answer.get("ss") == row["ss"]
+                    and answer.get("result_hash") == row["result"] and answer.get("total_ms") == row["total"]
+                    and isinstance(receipt, str) and re.fullmatch("[0-9a-f]{32}", receipt), "server")
+            with self.transaction() as db:
+                db.execute("UPDATE bookings SET receipt=? WHERE ticket=?", (receipt, row["ticket"]))
+        return self.status(event)
+
+    def advance(self, parent, auto):
+        # Slow validation and travel must never hold the telemetry recorder lock.
+        try:
+            if parent["championship"]:
+                require(self.pilot() == parent["pilot"], "login")
+                self.sync(parent["rally"])
+            if not auto:
+                return
+            self.start(parent["rally"], parent["ss"] + 1, continuous=True, parent=parent)
+        except Exception:
+            with self.engine.lock:
+                if self.travel == (parent["rally"], parent["pilot"], "waiting"):
+                    self.travel = (parent["rally"], parent["pilot"], "paused")
 
     def command(self, body):
         op = body.get("op")
-        fields = {"overview": set(), "permissions": set(), "catalog": set(), "live": set(),
+        fields = {"website": set(), "enter_online": {"event"}, "sync": {"event"},
+                  "overview": set(), "permissions": set(), "catalog": set(), "live": set(),
                   "create": {"title", "car", "stages"}, "join": {"event"}, "start": {"event", "ss"},
-                  "retire": {"event", "ss"}, "preview": {"title", "car", "stages"}, "status": {"event"}}
+                  "start_auto": {"event", "ss"}, "retire": {"event", "ss"}, "preview": {"title", "car", "stages"}, "status": {"event"}}
         require(op in fields and set(body) == fields[op] | {"op"})
+        if op == "website":
+            try:
+                return self.engine.online.scoring()
+            except (ValueError, OSError):
+                raise PracticeError("server") from None
+        if op == "enter_online":
+            return self.enter_online(body["event"])
+        if op == "sync":
+            return self.sync(body["event"])
         if op == "overview":
             return self.overview()
         if op == "live":
@@ -241,4 +383,4 @@ class Practice:
             return self.join(body["event"])
         if op == "retire":
             return self.retire(body["event"], body["ss"])
-        return self.start(body["event"], body["ss"])
+        return self.start(body["event"], body["ss"], continuous=op == "start_auto")

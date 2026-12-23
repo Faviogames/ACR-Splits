@@ -162,6 +162,9 @@ async function loadChampionships(){
       const rules=document.createElement('p');
       rules.textContent=ev.rules;
       section.append(heading,line,rules);
+      if(state?.practice && ev.status==="approved" && ev.rally_protocol===1){
+        section.append(window.practiceUI.onlineButton(ev));
+      }
       if(!ev.closed&&(ev.manage||ev.status==='approved')){
         const enter=document.createElement('button');
         enter.className='secondary-button';

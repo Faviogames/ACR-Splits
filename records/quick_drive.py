@@ -25,17 +25,20 @@ class QuickDrive:
     def __init__(self, path):
         self.exe = Path(path)
 
-    def call(self, action, stage=None):
+    def call(self, action, stage=None, previous=None):
         require(self.exe.is_absolute() and self.exe.name.lower() == "quick drive.exe"
                 and self.exe.is_file(), "launcher")
         args = [str(self.exe), "-Action", action]
+        if previous is not None:
+            require(re.fullmatch("[0-9a-f]{32}", previous), "mismatch")
+            args += ["-RequestId", previous]
         if stage:
             args += ["-Stage", stage["stage"], "-Car", stage["car"], "-Mode", "hotlap",
                      "-TimeOfDay", stage["time_of_day"], "-Weather", stage["weather"],
                      "-Wetness", str(stage["wetness_percent"]), "-Snow", str(stage["snow_percent"])]
         try:
             run = subprocess.run(args, cwd=self.exe.parent, capture_output=True, check=True,
-                                 timeout=240 if action == "Start" else 45, creationflags=0x08000000)
+                                 timeout=315 if action in ("Start", "RallyStart", "RallyNext") else 45, creationflags=0x08000000)
             result = json.loads(run.stdout.splitlines()[-1])
         except (OSError, IndexError, ValueError, subprocess.SubprocessError) as exc:
             raise PracticeError("launcher") from exc
@@ -58,8 +61,10 @@ class QuickDrive:
         return {"stages": stages, "cars": cars, "times": list(TIMES), "minimum": MINIMUM,
                 "adapter": data.get("adapter_ready") is True}
 
-    def preview(self, request):
+    def preview(self, request, *, continuous=False):
         result = self.call("Preview", request)
+        if continuous:
+            require(result.get("rally_continuation") is True, "upgrade")
         require(result.get("adapter_ready") is True, "adapter")
         selection = result["selection"]
         require(result["state"] == "preview" and selection["mode"] == "hotlap" and
@@ -78,8 +83,12 @@ class QuickDrive:
                               "{exit 2};exit 0"], timeout=15, capture_output=True, creationflags=0x08000000)
         require(run.returncode == 0, "close_game")
 
-    def start(self, stage):
-        result = self.call("Start", stage)
+    def at_park(self, previous):
+        return self.call("RallyReady", previous=previous).get("ready") is True
+
+    def start(self, stage, *, continuous=False, previous=None):
+        action = "RallyNext" if previous else "RallyStart" if continuous else "Start"
+        result = self.call(action, stage, previous)
         proof = ("Service park confirmed {stage} {car} hotlap {world} {time_of_day} {start_clock} "
                  "{weather} wetness={wetness_percent}% snow={snow_percent}%").format(**stage)
         require(result.get("state") == "park" and result.get("detail") == proof

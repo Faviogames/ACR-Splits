@@ -239,6 +239,7 @@ class Engine:
             if attempt.get("practice_ticket"):
                 if self.practice and self.practice.finish(result):
                     write_json(path, result)
+                    self.practice.saved(result["practice_ticket"])
                 continue
             if result["stage_game_id"].casefold() not in self.catalog:
                 attempt.update(result_status="unsupported_stage", stage_game_id=result["stage_game_id"])

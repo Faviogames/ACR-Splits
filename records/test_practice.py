@@ -25,14 +25,18 @@ class FakeDrive:
             for stage in ("GoldHill", "ElHabal")],
             times=["morning", "evening"], minimum={"lightrain": 20})
 
-    def preview(self, stage):
+    def preview(self, stage, *, continuous=False):
         return dict(stage, build="2" if self.changed else "1", stage_name=stage["stage"],
                     car_name="Test car", world="Road", start_clock="08:05")
 
     def check_closed(self):
         pass
 
-    def start(self, stage):
+    def at_park(self, request):
+        return request == "1"*32
+
+    def start(self, stage, *, continuous=False, previous=None):
+        self.previous = previous
         self.launches.append(stage)
         if self.failure:
             raise OSError()
@@ -66,7 +70,8 @@ class PracticeTests(unittest.TestCase):
         engine = self.engine
         self.baseline()
         for clock in ([0, 200, 6000] if observed else [6000]):
-            engine.tick(dict(clock_ms=clock, car="TestCar", player="Demo", track_label="Course"), clock/1000)
+            engine.tick(dict(clock_ms=clock, car="TestCar", player="Demo", track_label="Course",
+                             distance_m=clock/100, xyz_m=[0, 0, 0], speed_kmh=30), clock/1000)
         engine.tick(None, 7)
         index = len(engine.report["results"])+1
         run = dict(index=index, car=car, raw_time_ms=6000, penalty_ms=1000, official_time_ms=7000)
@@ -77,6 +82,78 @@ class PracticeTests(unittest.TestCase):
 
     def attempts(self):
         return self.rally.overview()["events"][0]["attempts"]
+
+    def immediate_finish(self, *args):
+        with patch.object(threading.Thread, "start", threading.Thread.run):
+            self.finish(*args)
+
+    def test_continuation_only_after_verified_finish(self):
+        self.rally.join(self.event)
+        self.rally.command(dict(op="start_auto", event=self.event, ss=1))
+        self.immediate_finish()
+        self.assertEqual(self.drive.previous, "1"*32)
+        self.assertEqual(self.drive.launches[1]["weather"], "lightrain")
+        self.immediate_finish("ElHabal")
+        self.assertEqual(self.rally.status(self.event)["state"], "complete")
+        self.assertEqual(len(self.drive.launches), 2)
+
+    def test_stale_park_spends_no_second_start(self):
+        self.drive.at_park = lambda _: False
+        self.rally.join(self.event)
+        self.rally.start(self.event, 1, continuous=True)
+        self.immediate_finish()
+        self.assertEqual(self.rally.status(self.event)["transition"], "paused")
+        self.assertEqual(self.rally.status(self.event)["next_stage"], 2)
+
+    def test_online_separate_receipts_recovery_and_pilot(self):
+        remote = "10000000-0000-0000-0000-000000000000"
+        stages = self.rally.status(self.event)["stages"]
+        requests = []
+        def server(pilot, event, action, **body):
+            self.assertEqual((pilot, event), ("discord-one", remote))
+            requests.append((action, body))
+            if action == "route":
+                return dict(event=event, title="Championship", stages=stages)
+            if action == "reserve":
+                if len(requests) == 2:
+                    raise ValueError("offline")
+                self.assertEqual(body["stage"], stages[body["ss"]-1])
+                return dict(event=event, ss=body["ss"], ticket=body["ticket"])
+            self.assertEqual(action, "finish")
+            self.assertEqual(len(body["run"]["points"]), 2)
+            self.assertNotIn("trace_file", body["run"])
+            return dict(event=event, ss=body["ss"], ticket=body["ticket"], total_ms=7000,
+                        result_hash=body["run"]["result_hash"] if len(requests) > 4 else "wrong",
+                        receipt="f"*32)
+
+        self.engine.online = Mock()
+        self.engine.online.status.return_value = dict(signed_in=True, id="one", name_chosen=True)
+        self.engine.online.rally.side_effect = server
+        self.rally.mode = "driver"
+        event = self.rally.enter_online(remote)["event"]
+        with self.assertRaisesRegex(PracticeError, "server"):
+            self.rally.start(event, 1)
+        self.assertEqual(self.drive.launches, [])
+        self.rally.start(event, 1, continuous=True)
+        self.assertEqual(requests[1], requests[2])
+        self.immediate_finish()
+        self.assertEqual(self.rally.status(event)["state"], "pending")
+        with self.assertRaisesRegex(PracticeError, "locked"):
+            self.rally.start(event, 2)
+        self.rally = self.engine.practice = Practice(self.engine, "driver", self.drive)
+        self.engine.online.status.return_value["id"] = "two"
+        with self.assertRaises(PracticeError):
+            self.rally.sync(event)
+        with self.assertRaises(PracticeError):
+            self.rally.join(event)
+        self.engine.online.status.return_value["id"] = "one"
+        self.assertEqual(self.rally.sync(event)["next_stage"], 2)
+        self.assertEqual(requests[3], requests[4])
+        self.rally.start(event, 2)
+        self.immediate_finish("ElHabal")
+        self.assertEqual(self.rally.status(event)["state"], "complete")
+        self.assertEqual(self.rally.enter_online(remote)["event"], event)
+        self.engine.online.publish.assert_not_called()
 
     def test_agent_rehearsal_over_http(self):
         # Actual client, HTTP handler, capture and ledger. Only Steam and game data are simulated.

@@ -6,7 +6,8 @@
 .pr-top, .pr-actions, .pr-summary, .pr-row {
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
 }
-.pr-top { margin-bottom: 24px; }
+.pr-top { margin-bottom: 24px; flex-wrap: wrap; }
+.pr-top .page-intro { flex: 1 1 320px; }
 .pr-top h1 { margin: 10px 0; }
 .pr-top p { margin: 0; }
 .pr-top button, .pr-actions button { flex-shrink: 0; }
