@@ -7,6 +7,8 @@ window.practiceUI = (() => {
   let organizer = false, editing = false, busy = false, initialized = false;
   let selected = "", session = "", snapshot = "", serial = 0, cache = null, draft;
   const options = {
+    launching:["Launching","Abriendo"], ready:["Service park","Asistencia"],
+    driving:["Driving","En pista"], interrupted:["Retired","Retirado"],
     morning:["Morning","Mañana"], noon:["Noon","Mediodía"], evening:["Evening","Tarde"],
     night:["Night","Noche"], clear:["Clear","Despejado"], lightclouds:["Light clouds","Pocas nubes"],
     heavyclouds:["Heavy clouds","Muy nublado"], lightfog:["Light fog","Neblina"],
@@ -18,7 +20,7 @@ window.practiceUI = (() => {
   const label = key => options[key] ? tx(...options[key]) : key;
   const ss = i => tx("SS","TC")+String(i+1).padStart(2,"0");
   const stageName = (id, name) => id === "ContourLidar8c25e502748dFullForward"
-      ? "Gold Hill · 69 m" : name.replace(/ \(Forward\)$/, "");
+      ? "Gold Hill · 69 m · "+name.replace(/ \(Forward\)$/, "") : name.replace(/ \(Forward\)$/, "");
   function node(tag, cls, text) {
     const n = document.createElement(tag);
     n.className = cls;
@@ -229,7 +231,8 @@ window.practiceUI = (() => {
       const right = node("div","pr-right");
       if (a?.state==="finished") {
         right.append(node("strong","pr-time",formatTime(a.total)),node("small","",formatTime(a.raw)+" + "+formatTime(a.penalty)));
-      } else right.textContent = i>done.length ? tx("Locked","Bloqueado") : active ? tx("Reserved","Reservado") : tx("Next","Siguiente");
+      } else right.textContent = i>done.length ? tx("Locked","Bloqueado") :
+        active ? label(active.state) : tx("Next","Siguiente");
       row.append(node("b","",ss(i)),detail,right);
       board.append(row);
     });
@@ -286,6 +289,14 @@ window.practiceUI = (() => {
       const data = await request("overview");
       if (n!==serial || editing) return;
       const key = JSON.stringify(data);
+      if (snapshot && snapshot!==key) {
+        const previous = JSON.parse(snapshot).events;
+        const changed = data.events.find(e => {
+          const old = previous.find(p => p.id===e.id);
+          return !old || (e.joined && !old.joined) || e.attempts.length>old.attempts.length;
+        });
+        if (changed) selected = changed.id;
+      }
       if (force || snapshot!==key) driver(data);
       snapshot = key;
     } catch(e) {if (n===serial) failure(e.message);}

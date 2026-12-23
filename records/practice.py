@@ -62,7 +62,7 @@ class Practice:
             return self.mode == "organizer"
         return self.engine.online.championships()["organizer"] is True
 
-    def publish(self, body):
+    def publish(self, body, *, preview=False):
         pilot = self.pilot()
         require(self.organizer(), "forbidden")
         title, car, rows = body["title"], body["car"], body["stages"]
@@ -81,23 +81,43 @@ class Practice:
             require(row["snow_percent"] == 0 or stage["snow"])
             require(row["wetness_percent"] >= catalog["minimum"].get(row["weather"], 0), "wetness")
             route.append(self.launcher.preview(dict(row, car=car)))
-        event = uuid.uuid4().hex
         require(pilot == self.pilot(), "login")
+        if preview:
+            return {"title": title.strip(), "stages": route}
+        event = uuid.uuid4().hex
         with self.transaction() as db:
             db.execute("INSERT INTO rallies VALUES (?,?,?)", (event, title.strip(), json.dumps(route)))
         return {"event": event}
 
-    def overview(self):
+    def overview(self, event=None):
         pilot = self.pilot()
         with self.transaction() as db:
             events = []
             for r in db.execute("""SELECT r.*, e.pilot FROM rallies r LEFT JOIN entries e
-                    ON e.rally=r.id AND e.pilot=? ORDER BY r.rowid DESC""", (pilot,)):
-                attempts = db.execute("""SELECT ss,state,raw,penalty,total FROM starts
+                    ON e.rally=r.id AND e.pilot=? WHERE (? IS NULL OR r.id=?)
+                    ORDER BY r.rowid DESC""", (pilot, event, event)):
+                attempts = db.execute("""SELECT ss,state,raw,penalty,total,request IS NOT NULL AS park_confirmed FROM starts
                     WHERE rally=? AND pilot=? ORDER BY ss""", (r["id"], pilot))
                 events.append({"id": r["id"], "title": r["title"], "stages": json.loads(r["route"]),
-                               "joined": bool(r["pilot"]), "attempts": [dict(a) for a in attempts]})
+                               "joined": bool(r["pilot"]), "attempts": [
+                                   dict(a, park_confirmed=bool(a["park_confirmed"])) for a in attempts]})
         return {"events": events, "local": pilot == "local-pilot"}
+
+    def status(self, event):
+        require(isinstance(event, str))
+        matches = self.overview(event)["events"]
+        require(matches, "unknown_event")
+        item = matches[0]
+        attempts = item["attempts"]
+        finished = [a for a in attempts if a["state"] == "finished"]
+        state = "available"
+        if item["joined"]:
+            if len(attempts) != len(finished):
+                state = attempts[-1]["state"]
+            else:
+                state = "complete" if len(finished) == len(item["stages"]) else "joined"
+        return dict(item, state=state, total_ms=sum(a["total"] for a in finished),
+                    next_stage=len(finished) + 1 if state == "joined" else None)
 
     def join(self, event):
         require(isinstance(event, str))
@@ -194,19 +214,29 @@ class Practice:
 
     def command(self, body):
         op = body.get("op")
-        fields = {"overview": set(), "permissions": set(), "catalog": set(),
+        fields = {"overview": set(), "permissions": set(), "catalog": set(), "live": set(),
                   "create": {"title", "car", "stages"}, "join": {"event"}, "start": {"event", "ss"},
-                  "retire": {"event", "ss"}}
+                  "retire": {"event", "ss"}, "preview": {"title", "car", "stages"}, "status": {"event"}}
         require(op in fields and set(body) == fields[op] | {"op"})
         if op == "overview":
             return self.overview()
+        if op == "live":
+            self.pilot()
+            state = self.engine.state()
+            sample = state["live"]
+            return {"capture": state["status"], "auto_capture": state["auto_capture"],
+                    "start_observed": state["start_observed"],
+                    "telemetry": {k: sample[k] for k in ("clock_ms", "speed_kmh", "car", "track_label")}
+                    if sample else None}
         if op == "permissions":
             return {"organizer": self.organizer()}
         if op == "catalog":
             require(self.organizer(), "forbidden")
             return self.launcher.catalog()
-        if op == "create":
-            return self.publish(body)
+        if op == "status":
+            return self.status(body["event"])
+        if op in ("create", "preview"):
+            return self.publish(body, preview=op == "preview")
         if op == "join":
             return self.join(body["event"])
         if op == "retire":

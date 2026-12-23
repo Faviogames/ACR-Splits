@@ -1,0 +1,20 @@
+{
+  "title": "Gold Hill · Morning & rain",
+  "car": "SkodaFabiaRSRally2",
+  "stages": [
+    {
+      "stage": "ContourLidar8c25e502748dFullForward",
+      "time_of_day": "morning",
+      "weather": "clear",
+      "wetness_percent": 0,
+      "snow_percent": 0
+    },
+    {
+      "stage": "ContourLidar8c25e502748dFullForward",
+      "time_of_day": "evening",
+      "weather": "lightrain",
+      "wetness_percent": 50,
+      "snow_percent": 0
+    }
+  ]
+}

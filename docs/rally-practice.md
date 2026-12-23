@@ -29,6 +29,41 @@ Open the printed executable. The development folder includes a local path in `pr
 
 Signing in also switches the default build to the Discord identity and its service role. GitHub membership does not grant an event role. For a single attempt across a rehearsal, stay on the same identity. All events and scores are local even with Discord. Anyone who controls the PC can change local configuration or storage. Keep this build out of public competitions.
 
+## Automate the same rehearsal
+
+Open **ACR Splits Practice.exe** once. Use the bundled `rally.cmd` in the same folder, or run `python -B -m records.rally_cli` from this checkout. Both use the same local API, permissions and attempt ledger as **Rallies**. The desktop follows a newly created, joined or started entry while the rally list is open. An open route editor keeps its draft.
+
+Example from PowerShell in the repository root, with `$client` set to the practice build’s full `rally.cmd` path. The [Gold Hill example](examples/gold-hill.json) repeats the 69 m road listed in ACR as **FENCING/CONES TEST - Dunes (Forward)**. Check that its ID is present locally first.
+
+```powershell
+& $client permissions
+& $client catalog
+& $client live
+& $client preview docs/examples/gold-hill.json
+```
+
+Preview validates every row and returns the resolved start clocks without creating an event. To save and enter a new local rally, run the following once.
+
+```powershell
+$event = (& $client create docs/examples/gold-hill.json | ConvertFrom-Json).event
+if (!$event) { throw 'Rally creation failed' }
+& $client join $event
+& $client status $event
+```
+
+The following command spends the first attempt after preflight and launches ACR. Keep Splits open. A successful `start` waits for the service park confirmation. If the client loses contact, inspect `status` before taking any further action.
+
+```powershell
+& $client start $event --stage 1
+& $client wait $event --timeout 600
+```
+
+- `overview` lists event IDs for resuming without creating duplicates. `live` reports capture health and any current game telemetry. The game can be at service park before telemetry is available.
+- `status` returns the locked route, attempts, running official `total_ms` and the only eligible `next_stage` or null. Each attempt’s `park_confirmed` records an exact launch match. It stays true even after a later retirement.
+- `wait` polls while launching, at service park or driving. After a verified finish, check for `joined` and the next number or `complete`. Close ACR between stages. A timeout leaves the entry intact. To permanently abandon an unfinished attempt after closing the game, use `retire $event --stage 1 --confirm` with the appropriate stage number.
+- These commands print JSON and return a nonzero exit code on request errors. Keep the local runtime file private. No token, game profile or database path is needed on the command line.
+- For unattended testing without Steam, run `python -B -m unittest records.test_practice.PracticeTests.test_agent_rehearsal_over_http`. This starts an isolated local server and tests two stages through the same client using simulated game data.
+
 ## Evidence and next steps
 
 - The local API uses the app's existing loopback host, origin and session token checks. The driver sends only the event and stage number. The engine rechecks the frozen selection, then waits for Quick Drive's exact service park proof.

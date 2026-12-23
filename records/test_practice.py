@@ -1,11 +1,14 @@
 """Local rehearsal tests. No Steam, real profile, service calls or uploads."""
+import json
 import os
+import threading
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from records.app import Engine, write_json
+from records import rally_cli
+from records.app import AppServer, Engine, write_json
 from records.practice import Practice
 from records.quick_drive import PracticeError, QuickDrive
 
@@ -74,6 +77,53 @@ class PracticeTests(unittest.TestCase):
 
     def attempts(self):
         return self.rally.overview()["events"][0]["attempts"]
+
+    def test_agent_rehearsal_over_http(self):
+        # Actual client, HTTP handler, capture and ledger. Only Steam and game data are simulated.
+        server = AppServer(("127.0.0.1", 0), self.engine)
+        self.addCleanup(server.server_close)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+        runtime = self.data / "ACRSplits/RallyPractice/runtime.json"
+        runtime.parent.mkdir(parents=True)
+        write_json(runtime, dict(origin=server.origin, token=server.token))
+        plan = self.data / "plan.json"
+        first, second = self.plan["stages"]
+        plan.write_text(json.dumps(dict(title="Repeated road", car="TestCar",
+                                        stages=[first, dict(second, stage="GoldHill")])), encoding="utf-8")
+        call = rally_cli.run
+        with patch.dict(os.environ, LOCALAPPDATA=str(self.data)):
+            self.assertTrue(call(["permissions"])["organizer"])
+            self.assertIsNone(call(["live"])["telemetry"])
+            self.assertEqual(len(call(["preview", str(plan)])["stages"]), 2)
+            self.assertEqual(len(call(["overview"])["events"]), 1)
+            event = call(["create", str(plan)])["event"]
+            self.assertEqual(call(["status", event])["state"], "available")
+            self.assertEqual(call(["join", event])["next_stage"], 1)
+            with self.assertRaisesRegex(ValueError, "locked"):
+                call(["start", event, "--stage", "2"])
+            for ss in (1, 2):
+                start = call(["start", event, "--stage", str(ss)])
+                self.assertTrue(start["attempts"][-1]["park_confirmed"])
+                self.assertIsNone(start["next_stage"])
+                with self.assertRaisesRegex(ValueError, "timeout"):
+                    call(["wait", event, "--timeout", "0"])
+                self.finish()
+                status = call(["wait", event])
+                self.assertEqual(status["total_ms"], 7000 * ss)
+                self.assertEqual(status["next_stage"], 2 if ss == 1 else None)
+            self.assertEqual(status["state"], "complete")
+            self.assertEqual([s["weather"] for s in self.drive.launches], ["clear", "lightrain"])
+            with self.assertRaisesRegex(ValueError, "locked"):
+                call(["start", event, "--stage", "1"])
+            self.rally.mode = "driver"
+            with self.assertRaisesRegex(ValueError, "forbidden"):
+                call(["preview", str(plan)])
+            write_json(runtime, dict(origin="http://127.0.0.1:80@example.com", token=server.token))
+            with self.assertRaisesRegex(ValueError, "invalid_runtime"):
+                call(["overview"])
 
     def test_organizer_only_and_no_start_overrides(self):
         driver = Practice(self.engine, "driver", self.drive)
@@ -190,6 +240,11 @@ class PracticeTests(unittest.TestCase):
                     "morning 08:05 clear wetness=0% snow=0%")
         launcher.call = Mock(return_value=park)
         self.assertEqual(launcher.start(stage), "1"*32)
-        park["detail"] = park["detail"].replace("08:05", "12:00")
-        with self.assertRaisesRegex(PracticeError, "mismatch"):
-            launcher.start(stage)
+        confirmed = park["detail"]
+        for expected, different in (("GoldHill", "ElHabal"), ("TestCar", "OtherCar"),
+                                    ("morning", "night"), ("08:05", "12:00"),
+                                    ("clear", "lightrain"), ("wetness=0%", "wetness=50%"),
+                                    ("snow=0%", "snow=20%")):
+            with self.subTest(field=expected), self.assertRaisesRegex(PracticeError, "mismatch"):
+                park["detail"] = confirmed.replace(expected, different)
+                launcher.start(stage)
