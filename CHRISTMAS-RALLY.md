@@ -6,6 +6,24 @@
 
 **Por dónde empezar** — Probar Gold Hill (unos 69 m) en el PC de Fabio (01) y recorrer la interfaz de ACR LAPS ONLINE (02). Si algo ya está resuelto, basta con anotarlo y seguir.
 
+### Orden de trabajo para abrir el Christmas Rally
+
+La app pública permite inscribirse por enlace y entrar en la sala. El cronometraje por tramo, la clasificación y los avisos de reinicio están en pruebas locales. La lista de responsables se mantiene en las tablas de abajo.
+
+| Prioridad | Tareas | Condición para avanzar |
+| --- | --- | --- |
+| 1 · Preparar el recorrido | 01, 04, 04a, 06 | Verificar en los dos PC el mismo paquete, sentido, coche y condiciones. El Habal – La Noria ya figura en el catálogo. Usar Gold Hill cuando se haya confirmado su identificador y validado el recorrido. |
+| 2 · Preparar la práctica privada | 05, 07 | Acordar coche, hora y cierre de cada tramo. Probar una sola categoría hasta validar las divisiones. Crear un evento de prueba separado del público, con dos cuentas aprobadas. Comprobar que solo los organizadores autorizados pueden crearlo. |
+| 3 · Probar las incidencias | 08, 08a, 08b | Verificar reinicio, pausa, salida tardía, pérdida de conexión y reintento de envío. Comparar el historial local con la vista del organizador. |
+| 4 · Correr el rally completo | 09, 10, 10a | Usar la misma compilación de ensayo y servidor en ambos equipos. Completar dos especiales, repetir una más despacio y sumar cada penalización una sola vez. Comparar puestos y puntos con el cálculo manual. |
+| 5 · Abrir inscripciones | 11, 12, 12a, 13 | Cerrar los fallos que afecten a resultados o acceso. Confirmar reglas, desempates, desconexiones, horario y soporte. Verificar clasificación vacía y cierre de envíos antes de anunciarlo. |
+
+**Regla de reinicio para el ensayo.** Entrar en la sala y pulsar «Estoy listo» no consumen el intento. «Tomar salida» reserva el único intento del tramo. Si el reloj vuelve al inicio durante la pasada, la app comprueba primero si el juego acaba de guardar una llegada válida. Si confirma el reinicio, la clasificación muestra **DNF · Reinicio**. El piloto no puede sustituir el tiempo con otra pasada. Puede continuar en las siguientes especiales de práctica, pero no puntúa en la general. Una pausa o una pérdida de telemetría por sí solas no prueban un reinicio ni conceden otro intento.
+
+**Prueba de dos PC.** Hacer primero un ensayo de incidencias y después otro limpio en un evento nuevo. En el primero, un piloto reinicia tras conducir al menos diez segundos mientras el otro termina con normalidad. Ambos deben ver el DNF y el resultado válido. Solo el piloto afectado y el organizador ven el reloj antes y después, la hora del PC y la de recepción. Repetir con Internet desconectado durante el reinicio. Comprobar que al volver con la misma cuenta llega un solo aviso. En el ensayo limpio, comprobar que el reloj a cero después de la meta no invalida una llegada oficial.
+
+**Límites actuales.** La app observa el reloj del juego. Si el juego interrumpe la telemetría antes de que la app vea el reinicio, el motivo puede quedar sin confirmar. Un resultado sin captura completa no debe puntuar. Falta validar en ambos PC esas transiciones, las condiciones que el juego no fuerza y la recuperación de una salida cuya confirmación se pierde.
+
 ### Punto de partida para el ensayo
 
 - **Prueba rápida (01, 06).** Usaremos Gold Hill para repetir el ciclo de instalación, captura y envío. Falta confirmar que ambos PC usan el mismo paquete y que ACR Splits reconoce su identificador. Para comprobar el recorrido completo, repetir después con una etapa larga, por ejemplo [El Habal – La Noria](https://generaljudas.github.io/contour-track-painter/#el-habal).
@@ -53,10 +71,12 @@ Si algún paso aún no existe, anotar cómo se hace hoy y decidir si hace falta 
 | --- | --- | --- | --- |
 | 04 | **Crear y terminar las etapas de Contour.** Revisar el recorrido y los detalles pendientes de cada etapa. | generaljudas · Pendiente | Candidatas de Contour — El Habal, Pánuco y Castle Creek. Confirmar las adicionales antes de cerrar la lista. |
 | 04a | **Organizar el itinerario.** Publicar orden, versión, enlace de instalación y condiciones acordadas de cada etapa. | generaljudas · Pendiente | Verificar que la lista coincide con las versiones que se usarán en el ensayo. |
-| 05 | **Acordar las reglas.** Definir coches, divisiones, intentos, reinicios, abandonos, empates, penalizaciones y qué hacer si se pierde la conexión. | Libre | Acordar cuándo empieza a contar el intento y cómo tratar un tiempo más lento que el récord personal. |
+| 05 | **Acordar las reglas.** Definir coches, divisiones, intentos, reinicios, abandonos, empates, penalizaciones y qué hacer si se pierde la conexión. | Libre | Confirmar la ventana propuesta de 30 s para tomar la salida y el cierre configurable por tramo. Un tiempo válido más lento que el récord personal cuenta en el rally. |
 | 06 | **Probar el inicio de etapa con el launcher actual.** Comparar en los dos PC etapa, sentido, coche, hora, clima, humedad y nieve. | Libre | Anotar qué configura el launcher, qué verifica el servidor y qué debe seleccionar el piloto. Decidir después si falta automatizar algo. |
 | 07 | **Preparar un evento privado en ACR Splits.** Inscribir dos perfiles distintos, comprobar que se reconocen las etapas y guardar el progreso al volver a abrir la aplicación. | Libre | Comprobar que cada perfil ve su propio coche, división y siguiente etapa. |
 | 08 | **Validar los tiempos en el servidor.** Probar una penalización, un resultado válido más lento que una marca anterior y un reenvío tras un corte. | Libre | Cada resultado debe corresponder al piloto, evento e intento correctos. Contar cada penalización una vez y evitar duplicados. |
+| 08a | **Comprobar el aviso de reinicio en dos PC.** | Libre | El servidor recibe un único aviso incluso si se corta la conexión. Intento consumido, DNF visible y sin puntos. Verificar también una llegada normal. |
+| 08b | **Acordar qué hacer con un corte sin evidencia concluyente.** | Libre | Distinguir pérdida de telemetría, cierre del juego, cierre del launcher y pérdida de red. Documentar el criterio de revisión y quién resuelve una incidencia. |
 | 09 | **Verificar la clasificación.** Comparar los tiempos por etapa, la suma final y las posiciones generales y por división. | Libre | Comprobar que un piloto con etapas pendientes no figura como finalista. |
 
 ## 3. Ensayo general y apertura
