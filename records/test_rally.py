@@ -33,6 +33,8 @@ class TestStages(unittest.TestCase):
             self.assertEqual(headers["Authorization"], "Bearer test-session")
             self.calls.append(payload)
             op = payload["op"]
+            if op == "restart":
+                return {"restart_recorded": True}
             if op != "race":
                 self.legs = [{"status": {"start": "running", "finish": "finished", "retire": "dnf"}[op]}]
             now = datetime.now(timezone.utc)
@@ -65,6 +67,92 @@ class TestStages(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomplete"):
             self.act("finish")
         self.assertFalse(any(c["op"] == "finish" for c in self.calls))
+
+    def begin_run(self):
+        self.e.tick(sample(0), 0)
+        self.act("start")
+        self.e.tick(sample(150), .15)
+        self.e.tick(sample(5120), 5.12)
+        return self.e.recorder.path
+
+    def test_restart_is_persisted_and_sent_once_for_the_same_account(self):
+        path = self.begin_run()
+        self.e.tick(sample(0), 5.3)
+        self.e.sync_restarts()
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(read_json(path)["restart_to_ms"], 0)
+        self.e.restart_paths[path] = 0
+        with patch("records.app.request_json", side_effect=ValueError("offline")):
+            self.e.sync_restarts()
+        self.assertEqual(read_json(path)["restart_state"], "queued")
+        with self.assertRaisesRegex(ValueError, "used"):
+            self.act("retire")
+        restored = Engine(self.e.data, monitor=False)
+        self.assertIn(path, restored.restart_paths)
+        restored.restart_paths[path] = 0
+        restored.online.status = lambda: {"id":"someone-else"}
+        restored.sync_restarts()
+        self.assertEqual(len(self.calls), 1)
+        restored.online = self.e.online
+        restored.sync_restarts()
+        restored.sync_restarts()
+        self.assertEqual(self.calls[1], dict(self.body, op="restart", from_ms=5120, to_ms=0, observed_at=read_json(path)["ended_utc"]))
+        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(read_json(path)["restart_state"], "reported")
+        self.assertFalse(Engine(self.e.data, monitor=False).restart_paths)
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            self.act("finish")
+
+    def test_clock_rewinds_between_samples_without_observed_zero(self):
+        path = self.begin_run()
+        self.e.tick(sample(120), 5.3)
+        self.assertNotIn("rally", self.e.recorder.active)
+        self.e.recorder.close("app_closed")
+        self.e.restart_paths[path] = 0
+        self.e.sync_restarts()
+        self.assertEqual(self.calls[-1], dict(self.body, op="restart", from_ms=5120, to_ms=120, observed_at=read_json(path)["ended_utc"]))
+
+    def test_pause_resume_and_telemetry_loss_do_not_prove_restart(self):
+        self.begin_run()
+        self.e.tick(sample(5120), 10)
+        self.assertTrue(self.e.recorder.candidate)
+        self.e.tick(sample(5320), 10.2)
+        self.e.tick(None, 10.4)
+        self.e.sync_restarts()
+        self.assertFalse(self.e.restart_paths)
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.act("race")["local"], "unverified")
+
+    def test_minor_clock_correction_is_not_reported_as_a_restart(self):
+        self.begin_run()
+        self.e.tick(sample(5118), 5.3)
+        self.e.recorder.close("app_closed")
+        self.assertFalse(self.e.restart_paths)
+        self.assertEqual(self.act("race")["local"], "unverified")
+
+    def test_normal_practice_reset_and_app_exit_do_not_send_reports(self):
+        self.e.tick(sample(0), 0)
+        self.e.tick(sample(100), .1)
+        self.e.tick(sample(0), .3)
+        self.assertNotIn("restart_to_ms", read_json(self.e.recorder.path))
+        self.begin_run()
+        self.e.recorder.close("app_closed")
+        self.e.sync_restarts()
+        self.assertFalse(self.e.restart_paths)
+        self.assertEqual(len(self.calls), 1)
+
+    def test_finish_returning_to_zero_does_not_invalidate_saved_result(self):
+        path = self.begin_run()
+        self.e.tick(sample(0), 5.3)
+        self.assertIn(path, self.e.restart_paths)
+        self.e.report = {"source_sha256":"b", "results":[{"mode":"test", "stage_id":"WrcgTkSS1Full",
+            "started_utc":"2026-01-01T10:00:00+00:00",
+            "runs":[{"index":1, "car":"test_car", "raw_time_ms":5120, "penalty_ms":0, "official_time_ms":5120}]}]}
+        self.e.reconcile()
+        self.e.sync_restarts()
+        self.assertEqual(self.act("race")["local"], "saved")
+        self.assertFalse(self.e.restart_paths)
+        self.assertFalse(any(c["op"] == "restart" for c in self.calls))
 
     def test_finish_only_from_bound_save(self):
         self.e.tick(sample(0), 0)

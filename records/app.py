@@ -182,6 +182,12 @@ class Engine:
         self.error = None
         self.window_closed_at = None
         self.items = history(self.catalog, [ROOT / "captures", data / "captures"], cleanup=monitor)
+        self.restart_paths = {}
+        for path in (data / "captures").glob("*.json"):
+            try:
+                self.track_restart(path, read_json(path))
+            except (OSError, ValueError, AttributeError):
+                continue
         self.monitor = monitor
         self.thread = None
 
@@ -189,6 +195,68 @@ class Engine:
         if self.monitor:
             self.thread = threading.Thread(target=self.run, daemon=True)
             self.thread.start()
+            threading.Thread(target=self.restart_worker, daemon=True).start()
+
+    def track_restart(self, path, item):
+        # The closed capture is the durable queue, including after a crash or logout.
+        if (item.get("closed_reason") == "clock_reset" and item.get("rally")
+                and "restart_to_ms" in item and item.get("restart_state") not in ("reported", "resolved")
+                and item.get("official_time_ms") is None):
+            self.restart_paths[path] = time.monotonic() + 5
+
+    def sync_restarts(self):
+        # A finish can reset the clock just before the game writes the result.
+        # Wait for the save reader to reconcile it before claiming a restart.
+        with self.lock:
+            paths = list(self.restart_paths)
+        for path in paths:
+            try:
+                with self.lock:
+                    if time.monotonic() < self.restart_paths[path]:
+                        continue
+                    item = read_json(path)
+                    if item.get("official_time_ms") is not None:
+                        self.restart_paths.pop(path)
+                        continue
+                    if item.get("restart_state") != "queued":
+                        if self.report is None:
+                            continue
+                        item["restart_state"] = "queued"
+                        write_json(path, item)
+                    key = item["rally"]
+                    payload = {"op": "restart", "event": key["event"], "ss": key["ss"],
+                               "from_ms": item["raw_time_ms"], "to_ms": item["restart_to_ms"],
+                               "observed_at": item["ended_utc"]}
+                # Pilot identity comes only from the authenticated session. Never send
+                # telemetry, pilot names or an upload when reporting a restart.
+                with self.online.lock:
+                    if self.online.status().get("id") != key["pilot"]:
+                        continue
+                    token = self.online.access_token()
+                try:
+                    receipt = request_json(SITE + "/api/championships", payload,
+                                           {"Authorization": "Bearer " + token})
+                    if not isinstance(receipt, dict) or receipt.get("restart_recorded") is not True:
+                        continue
+                    state = "reported"
+                except ValueError as error:
+                    if str(error) not in ("used", "unavailable"):
+                        raise
+                    state = "resolved"
+                with self.lock:
+                    item["restart_state"] = state
+                    write_json(path, item)
+                    self.restart_paths.pop(path)
+            except FileNotFoundError:
+                with self.lock:
+                    self.restart_paths.pop(path, None)
+            except (OSError, ValueError, KeyError, TypeError):
+                with self.lock:
+                    self.restart_paths[path] = time.monotonic() + 15
+
+    def restart_worker(self):
+        while not self.stop.wait(2):
+            self.sync_restarts()
 
     def refresh_history(self, *, cleanup=False):
         self.items = history(self.catalog, [ROOT / "captures", self.data / "captures"], cleanup=cleanup)
@@ -220,6 +288,8 @@ class Engine:
         for path in (self.data / "captures").glob("*.json"):
             attempt = read_json(path)
             baseline_file = attempt.get("baseline_report_file")
+            if attempt.get("restart_state") in ("queued", "reported", "resolved"):
+                continue
             if not baseline_file or attempt.get("official_time_ms") is not None:
                 continue
             if attempt.get("result_status") == "unsupported_stage" and attempt.get("stage_game_id", "").casefold() not in self.catalog:
@@ -235,6 +305,11 @@ class Engine:
                 attempt.update(result_status="unsupported_stage", stage_game_id=result["stage_game_id"])
                 write_json(path, attempt)
                 continue
+            if attempt.get("rally") and "restart_to_ms" in attempt:
+                # A matching official save, before the report was queued, wins.
+                result["closed_reason"] = "result_saved"
+                result.pop("restart_to_ms", None)
+                self.restart_paths.pop(path, None)
             result.pop("result_status", None)
             result_id = result["save_evidence"]["result_id"]
             if any(item["id"] == result_id for item in self.items):
@@ -248,8 +323,11 @@ class Engine:
         with self.lock:
             self.live = sample
             if self.settings["auto_capture"] and self.report is not None:
-                previous_path = self.recorder.path if self.recorder.active else None
+                previous = self.recorder.active
+                previous_path = self.recorder.path if previous else None
                 self.recorder.feed(sample, now)
+                if previous and previous.get("closed_reason") == "clock_reset":
+                    self.track_restart(previous_path, previous)
                 if self.recorder.active and self.recorder.path != previous_path:
                     self.recorder.active["baseline_report_file"] = self.report_path.name
                     if self.race_ticket:
@@ -330,7 +408,7 @@ class Engine:
                 if (item.get("start_observed") and item.get("save_evidence", {}).get("result_id")
                         and item.get("closed_reason") != "clock_reset"):
                     return "saved", path
-                if item.get("closed_reason") == "clock_reset":
+                if item.get("closed_reason") == "clock_reset" and "restart_to_ms" in item:
                     return "reset", None
                 return "unverified", None
         if self.race_ticket and self.race_ticket[0] == key and time.monotonic() < self.race_ticket[1]:
@@ -362,6 +440,8 @@ class Engine:
                     if self.race_ticket and time.monotonic() < self.race_ticket[1]:
                         raise ValueError("busy")
                     previous = getattr(self.recorder, 'path', None)
+                elif op == "retire" and self.race_capture(key)[0] == "reset":
+                    raise ValueError("used")
                 elif op == "finish":
                     status, path = self.race_capture(key)
                     if status != "saved":

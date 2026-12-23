@@ -66,7 +66,8 @@ function enterRace(ev){
     armed:tr('¡Adelante! Cuenta la primera pasada.','Go! Only your first run counts.'),
     recording:tr('Capturando el tramo…','Recording stage…'),
     saved:tr('Resultado guardado. Envía antes del cierre.','Saved. Submit before the deadline.'),
-    reset:tr('Reinicio detectado. No queda otro intento.','Restart detected. No attempts left.'),
+    reset:tr('El reloj se reinició. Comprobando el resultado y sincronizando…','Clock reset. Checking the result and syncing…'),
+    restarted:tr('DNF · Reinicio','DNF · Restart'),
     lost:tr('Intento reservado sin captura disponible.','Attempt reserved without an available capture.'),
     unverified:tr('Esperando un resultado válido del juego.','Waiting for a valid game result.'),
     running:tr('En tramo','Running'),waiting:tr('En espera','Waiting'),open:tr('Salida abierta','Start open'),
@@ -108,17 +109,21 @@ function enterRace(ev){
       row.append(label+' · '+new Date(start).toLocaleString(AppI18n.language));
       detail.textContent=result?.status==='finished'?formatTime(result.raw+result.penalty):labels[result?.status]||'';
       if(result?.status==='finished')detail.className='ready';
+      if(result?.status==='restarted'){
+        detail.className='online';
+        if(result.restart)detail.textContent+=' · '+formatTime(result.restart.from_ms)+' → '+formatTime(result.restart.to_ms);
+      }
       row.append(detail);rows.append(row);
       if(!result||next!==Infinity||!['waiting','open','running'].includes(result.status))return;
       const ss=i+1,open=result.status==='open',running=result.status==='running';
       next=running?end:open?start+30000:start;
       const explain=running?labels[result.local]||labels.running:
-        tr('Reloj del juego a cero. Tienes 30 s para tomar la salida y un solo intento.','Wait at zero on the game clock. You have 30 s to start and one attempt.');
+        tr('Reloj a cero. Tienes 30 s para salir. Un reinicio queda registrado e invalida el tramo.','Wait at zero. Start within 30 s. Restarts are recorded and invalidate this stage.');
       hint.textContent=label+' · '+ev.car+' · '+explain;
       action.hidden=!(open||(running&&result.local==='saved'));
       action.textContent=open?tr('Tomar salida · 1 intento','Start · 1 attempt'):tr('Enviar al rally','Submit to rally');
       action.onclick=()=>sync(open?'start':'finish',ss);
-      retire.hidden=!running;
+      retire.hidden=!running||result.local==='reset';
       retire.onclick=()=>{
         if(window.confirm(tr('¿Abandonar este tramo sin posibilidad de repetirlo?','Retire from this stage with no retry?')))sync('retire',ss);
       };
