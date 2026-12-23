@@ -8,7 +8,7 @@
 
 ### Orden de trabajo para abrir el Christmas Rally
 
-La app pública permite inscribirse por enlace y entrar en la sala. El cronometraje por tramo, la clasificación y los avisos de reinicio están en pruebas locales. La lista de responsables se mantiene en las tablas de abajo.
+La app pública permite inscribirse por enlace y entrar en la sala. El servidor de Supabase ya recibe resultados provisionales de Rally Weekend mediante la función v2. Quedan pendientes el primer envío real, la vista web y la comprobación de reinicios. La lista de responsables se mantiene en las tablas de abajo.
 
 | Prioridad | Tareas | Condición para avanzar |
 | --- | --- | --- |
@@ -25,6 +25,8 @@ La app pública permite inscribirse por enlace y entrar en la sala. El cronometr
 **Límites actuales.** La app observa el reloj del juego. Si el juego interrumpe la telemetría antes de que la app vea el reinicio, el motivo puede quedar sin confirmar. Un resultado sin captura completa no debe puntuar. Falta validar en ambos PC esas transiciones, las condiciones que el juego no fuerza y la recuperación de una salida cuya confirmación se pierde.
 
 ### Punto de partida para el ensayo
+
+**Ensayo en línea.** Verificar que el propietario del campeonato tiene el rol de organizador en ACR Splits. Crear un campeonato de un solo coche y aprobar a los dos pilotos. En el cliente de ensayo usar **Publicar calendario** y comprobar **Rallies en línea → Clasificación**. Comparar recibos por tramo y totales. [Guía de la función v2 y del componente para la web](integration/README.md). En este modo «Iniciar rally» reserva todo el recorrido de una vez. La regla de reinicio de arriba sigue pendiente.
 
 **Avance en un PC.** Se completaron dos rallies nativos de dos tramos de Gold Hill, en ambos órdenes de clima y hora. ACR Splits entrega el calendario entero a Rally Weekend. En ACR se pulsa «Siguiente tramo» y al final se puede consultar el resultado del rally. El juego sigue abierto. [Prueba local y límites](docs/rally-practice.md#native-verification-on-steam-build-26756580). Queda probar recorridos distintos y acordar el redondeo de los tiempos. La práctica libre sigue disponible. [Guía para conectar el servidor y la clasificación](integration/README.md). Falta probar las dos cuentas con el servidor real y verificar los reinicios. El ensayo local no cierra las tareas de dos PC.
 

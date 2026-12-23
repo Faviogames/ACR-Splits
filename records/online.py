@@ -200,6 +200,18 @@ class Online:
                 "scoring": data.get("ready") is True and type(data.get("rally_protocol")) is int
                 and data["rally_protocol"] == 1}
 
+    def weekend(self, pilot, event, action, **fields):
+        """Private native rehearsals use the signed-in driver's Supabase session."""
+        with self.lock:
+            token = self.access_token()
+            account = self.status()
+            if not account.get("name_chosen") or not account.get("id") or pilot != "discord-" + account["id"]:
+                raise ValueError("login")
+            key = self.config()
+        payload = dict(fields, event=event, action=action, version=2)
+        return request_json(SUPABASE + "/rest/v1/rpc/acr_weekend_v2", {"payload": payload},
+                            {"apikey": key, "Authorization": "Bearer " + token})
+
     def rally(self, pilot, event, action, **fields):
         if not self.scoring()["scoring"]:
             raise ValueError("scoring_unavailable")

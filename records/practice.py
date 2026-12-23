@@ -21,6 +21,7 @@ def configured(engine):
 class Practice:
     def __init__(self, engine, mode, launcher):
         self.engine, self.mode, self.launcher = engine, mode, launcher
+        self.upload_lock = threading.Lock()
         self.continuous_ticket = None
         self.travel = None
         self.path = engine.data / "practice.sqlite3"
@@ -37,6 +38,7 @@ class Practice:
                     PRIMARY KEY(rally, pilot, ss));
                 CREATE TABLE IF NOT EXISTS weekends(
                     rally TEXT, pilot TEXT, PRIMARY KEY(rally,pilot));
+                CREATE TABLE IF NOT EXISTS native_links(rally TEXT PRIMARY KEY);
                 CREATE TABLE IF NOT EXISTS linked(
                     rally TEXT PRIMARY KEY, championship TEXT, pilot TEXT, UNIQUE(championship,pilot));
                 CREATE TABLE IF NOT EXISTS bookings(
@@ -104,34 +106,73 @@ class Practice:
             route.append(self.launcher.preview(dict(row, car=car)))
         return route
 
-    def remote(self, pilot, event, action, **data):
+    def remote(self, pilot, event, action, *, native=False, **data):
         require(pilot != "local-pilot" and pilot == self.pilot(), "login")
         try:
-            answer = self.engine.online.rally(pilot, event, action, **data)
+            send = self.engine.online.weekend if native else self.engine.online.rally
+            answer = send(pilot, event, action, **data)
         except (OSError, ValueError):
             raise PracticeError("server") from None
         require(isinstance(answer, dict) and answer.get("event") == event, "server")
         return answer
 
-    def enter_online(self, championship):
+    def publish_native(self, event, championship):
+        pilot = self.pilot()
+        require(pilot != "local-pilot" and self.organizer(), "forbidden")
+        require(isinstance(championship, str) and str(uuid.UUID(championship)) == championship)
+        item = self.status(event)
+        stages = item["stages"]
+        require(not item["championship"] and len(stages) >= 2, "locked")
+        for stage in stages:
+            require(re.fullmatch("ContourLidar[a-f0-9]{12}FullForward", stage["stage"]), "mismatch")
+            fields = ("car", "stage", "time_of_day", "weather", "wetness_percent", "snow_percent")
+            require(self.launcher.preview({k: stage[k] for k in fields}, weekend=True) == stage, "mismatch")
+        answer = self.remote(pilot, championship, "publish", native=True, stages=stages)
+        require(answer.get("published") is True, "server")
+        return answer
+
+    def native_events(self):
+        pilot = self.pilot()
+        data = self.remote(pilot, None, "list", native=True)
+        require(data.get("version") == 2 and isinstance(data.get("events"), list), "server")
+        require(self.pilot() == pilot, "login")
+        return data
+
+    def standings(self, event):
+        pilot = self.pilot()
+        with self.transaction() as db:
+            link = db.execute("""SELECT championship FROM linked JOIN native_links USING(rally)
+                                 WHERE rally=? AND pilot=?""", (event, pilot)).fetchone()
+        require(link, "locked")
+        board = self.remote(pilot, link["championship"], "standings", native=True)
+        require(board.get("provisional") is True and isinstance(board.get("standings"), list), "server")
+        require(self.pilot() == pilot, "login")
+        return board
+
+    def enter_online(self, championship, *, native=False):
         require(isinstance(championship, str) and str(uuid.UUID(championship)) == championship)
         pilot = self.pilot()
-        data = self.remote(pilot, championship, "route")
+        data = self.remote(pilot, championship, "route", native=native)
         stages = data["stages"]
         keys = ("stage", "time_of_day", "weather", "wetness_percent", "snow_percent")
         require(isinstance(stages, list) and 1 <= len(stages) <= 12)
-        route = self.validate(data["title"], stages[0]["car"], [{k: s[k] for k in keys} for s in stages])
-        require(route == stages, "mismatch")
+        title = data["title"]
+        require(isinstance(title, str) and 0 < len(title.strip()) <= (72 if native else 64))
+        route = self.validate(title.strip()[:64], stages[0]["car"], [{k: s[k] for k in keys} for s in stages])
+        require(route == stages and (not native or len(route) >= 2), "mismatch")
         require(pilot == self.pilot(), "login")
         with self.transaction() as db:
             row = db.execute("""SELECT r.id,r.route FROM rallies r JOIN linked l ON l.rally=r.id
                                 WHERE championship=? AND pilot=?""", (championship, pilot)).fetchone()
             if row:
-                require(json.loads(row["route"]) == route, "mismatch")
+                existing = db.execute("SELECT 1 FROM native_links WHERE rally=?", (row["id"],)).fetchone()
+                require(bool(existing) == native and json.loads(row["route"]) == route, "mismatch")
                 return {"event": row["id"]}
             event = uuid.uuid4().hex
             db.execute("INSERT INTO rallies VALUES (?,?,?)", (event, data["title"], json.dumps(route)))
             db.execute("INSERT INTO linked VALUES (?,?,?)", (event, championship, pilot))
+            if native:
+                db.execute("INSERT INTO native_links VALUES (?)", (event,))
             db.execute("INSERT INTO entries VALUES (?,?)", (event, pilot))
         return {"event": event}
 
@@ -139,7 +180,8 @@ class Practice:
         pilot = self.pilot()
         with self.transaction() as db:
             events = []
-            for r in db.execute("""SELECT r.*, e.pilot, l.championship FROM rallies r
+            for r in db.execute("""SELECT r.*, e.pilot, l.championship, n.rally AS native_link FROM rallies r
+                    LEFT JOIN native_links n ON n.rally=r.id
                     LEFT JOIN linked l ON l.rally=r.id LEFT JOIN entries e ON e.rally=r.id AND e.pilot=?
                     WHERE (l.rally IS NULL OR l.pilot=?) AND (? IS NULL OR r.id=?)
                     ORDER BY r.rowid DESC""", (pilot, pilot, event, event)):
@@ -149,7 +191,7 @@ class Practice:
                     request IS NOT NULL AS park_confirmed FROM starts s LEFT JOIN bookings b ON b.ticket=s.ticket
                     WHERE s.rally=? AND pilot=? ORDER BY s.ss""", (r["id"], pilot))
                 travel = self.travel
-                events.append({"championship": r["championship"],
+                events.append({"championship": r["championship"], "native_online": bool(r["native_link"]),
                                "transition": travel[2] if travel and travel[:2] == (r["id"], pilot) else None,
                                "weekend": native,
                                "id": r["id"], "title": r["title"], "stages": json.loads(r["route"]),
@@ -171,7 +213,7 @@ class Practice:
                 state = attempts[-1]["state"]
             else:
                 state = "complete" if len(finished) == len(item["stages"]) else "joined"
-        if item["championship"] and any(not a["receipt"] for a in finished):
+        if item["championship"] and state in ("complete", "joined") and any(not a["receipt"] for a in finished):
             state = "pending"
         return dict(item, state=state, total_ms=sum(a["total"] for a in finished),
                     next_stage=len(finished) + 1 if state == "joined" else None)
@@ -198,13 +240,15 @@ class Practice:
             require(ss <= len(route), "locked")
             stage = route[ss - 1]
             link = db.execute("SELECT * FROM linked WHERE rally=?", (event,)).fetchone()
+            native_link = db.execute("SELECT 1 FROM native_links WHERE rally=?", (event,)).fetchone()
             if link:
+                require(bool(native_link) == weekend, "locked")
                 require(link["pilot"] == pilot, "login")
                 require(db.execute("SELECT count(*) FROM bookings WHERE rally=? AND receipt IS NOT NULL",
                                    (event,)).fetchone()[0] == ss - 1, "locked")
 
             if weekend:
-                require(not link and pilot == "local-pilot" and ss == 1 and not continuous and not parent
+                require((native_link or (not link and pilot == "local-pilot")) and ss == 1 and not continuous and not parent
                         and 2 <= len(route) <= 12 and all(
                             re.fullmatch(r"ContourLidar[a-f0-9]{12}FullForward", s["stage"])
                             and s["car"] == stage["car"] for s in route), "locked")
@@ -230,6 +274,11 @@ class Practice:
             if link:
                 db.execute("INSERT OR IGNORE INTO bookings(rally,ss,ticket) VALUES (?,?,?)", (event, ss, ticket))
                 ticket = db.execute("SELECT ticket FROM bookings WHERE rally=? AND ss=?", (event, ss)).fetchone()[0]
+                if native_link:
+                    for i in range(2, len(route)+1):
+                        db.execute("INSERT OR IGNORE INTO bookings(rally,ss,ticket) VALUES (?,?,?)",
+                                   (event, i, uuid.uuid4().hex))
+                    tickets = [r[0] for r in db.execute("SELECT ticket FROM bookings WHERE rally=? ORDER BY ss", (event,))]
             inserted = db.execute("""INSERT OR IGNORE INTO starts(rally,pilot,ss,state,ticket)
                                      VALUES (?,?,?,'launching',?)""", (event, pilot, ss, ticket))
             require(inserted.rowcount == 1, "busy")
@@ -240,12 +289,18 @@ class Practice:
         if link:
             # A lost reservation reply is safe to retry with the same ticket. No launch yet.
             try:
-                reply = self.remote(pilot, link["championship"], "reserve", ss=ss, ticket=ticket, stage=stage)
-                require(reply.get("ticket") == ticket and reply.get("ss") == ss, "server")
+                if native_link:
+                    reply = self.remote(pilot, link["championship"], "reserve", native=True, tickets=tickets, stages=route)
+                    require(reply.get("tickets") == tickets, "server")
+                else:
+                    reply = self.remote(pilot, link["championship"], "reserve", ss=ss, ticket=ticket, stage=stage)
+                    require(reply.get("ticket") == ticket and reply.get("ss") == ss, "server")
                 require(self.pilot() == pilot and not self.engine.stop.is_set(), "login")
             except Exception:
                 with self.transaction() as db:
                     db.execute("DELETE FROM starts WHERE ticket=? AND state='launching'", (ticket,))
+                    if native_link:
+                        db.execute("DELETE FROM weekends WHERE rally=? AND pilot=?", (event, pilot))
                 if parent:
                     self.travel = (event, pilot, "paused")
                 raise
@@ -323,9 +378,11 @@ class Practice:
             accepted = updated.rowcount == 1
             if accepted and weekend and row["ss"] < len(route):
                 # ACR owns Next Stage. Arm the next capture without launching Steam or claiming another park.
+                booked = db.execute("SELECT ticket FROM bookings WHERE rally=? AND ss=?",
+                                    (row["rally"], row["ss"]+1)).fetchone()
                 db.execute("""INSERT INTO starts(rally,pilot,ss,state,ticket,request)
                               VALUES (?,?,?,'ready',?,?)""",
-                           (row["rally"], row["pilot"], row["ss"]+1, uuid.uuid4().hex, row["request"]))
+                           (row["rally"], row["pilot"], row["ss"]+1, booked[0] if booked else uuid.uuid4().hex, row["request"]))
         return accepted
 
     def saved(self, ticket):
@@ -342,26 +399,40 @@ class Practice:
 
     def sync(self, event):
         pilot = self.pilot()
-        with self.transaction() as db:
-            row = db.execute("""SELECT s.*,l.championship FROM starts s JOIN linked l ON s.rally=l.rally
-                JOIN bookings b ON b.ticket=s.ticket WHERE s.pilot=? AND s.rally=? AND s.state='finished'
-                AND b.receipt IS NULL""", (pilot, event)).fetchone()
-        if row:
+        # Never hold a game/SQLite lock across the network. Multiple finish callbacks
+        # and manual retries drain the same durable queue in stage order.
+        with self.upload_lock:
+            with self.transaction() as db:
+                rows = db.execute("""SELECT s.*,l.championship,n.rally AS native_link FROM starts s
+                    JOIN linked l ON s.rally=l.rally LEFT JOIN native_links n ON n.rally=l.rally
+                    JOIN bookings b ON b.ticket=s.ticket WHERE s.pilot=? AND s.rally=? AND s.state='finished'
+                    AND b.receipt IS NULL ORDER BY s.ss""", (pilot, event)).fetchall()
+            for row in rows:
+                self.submit(pilot, row)
+        return self.status(event)
+
+    def submit(self, pilot, row):
+        if row["native_link"]:
+            with self.transaction() as db:
+                route = json.loads(db.execute("SELECT route FROM rallies WHERE id=?", (row["rally"],)).fetchone()[0])
+            stage = route[row["ss"]-1]
+            run = dict(mode="DefaultRally", stage_id=stage["stage"], car_id=stage["car"], start_observed=True,
+                       result_hash=row["result"], raw_time_ms=row["raw"], penalty_ms=row["penalty"])
+        else:
             folder = self.engine.data / "captures"
             path = (folder / row["trace"]).with_suffix(".json")
             require(path.resolve().parent == folder.resolve(), "mismatch")
             run = publication_payload(path)
             require((run["result_hash"], run["raw_time_ms"], run["penalty_ms"]) ==
                     (row["result"], row["raw"], row["penalty"]), "mismatch")
-            answer = self.remote(pilot, row["championship"], "finish", ticket=row["ticket"], ss=row["ss"],
-                                 run=run, total_ms=row["total"])
-            receipt = answer.get("receipt")
-            require(answer.get("ticket") == row["ticket"] and answer.get("ss") == row["ss"]
-                    and answer.get("result_hash") == row["result"] and answer.get("total_ms") == row["total"]
-                    and isinstance(receipt, str) and re.fullmatch("[0-9a-f]{32}", receipt), "server")
-            with self.transaction() as db:
-                db.execute("UPDATE bookings SET receipt=? WHERE ticket=?", (receipt, row["ticket"]))
-        return self.status(event)
+        answer = self.remote(pilot, row["championship"], "finish", native=bool(row["native_link"]),
+                             ticket=row["ticket"], ss=row["ss"], run=run, total_ms=row["total"])
+        receipt = answer.get("receipt")
+        require(answer.get("ticket") == row["ticket"] and answer.get("ss") == row["ss"]
+                and answer.get("result_hash") == row["result"] and answer.get("total_ms") == row["total"]
+                and isinstance(receipt, str) and re.fullmatch("[0-9a-f]{32}", receipt), "server")
+        with self.transaction() as db:
+            db.execute("UPDATE bookings SET receipt=? WHERE ticket=?", (receipt, row["ticket"]))
 
     def advance(self, parent, auto):
         # Slow validation and travel must never hold the telemetry recorder lock.
@@ -379,11 +450,20 @@ class Practice:
 
     def command(self, body):
         op = body.get("op")
-        fields = {"weekend": {"event"}, "website": set(), "enter_online": {"event"}, "sync": {"event"},
+        fields = {"publish_native": {"event", "championship"}, "native_events": set(), "enter_native": {"event"}, "standings": {"event"},
+                  "weekend": {"event"}, "website": set(), "enter_online": {"event"}, "sync": {"event"},
                   "overview": set(), "permissions": set(), "catalog": set(), "live": set(),
                   "create": {"title", "car", "stages"}, "join": {"event"}, "start": {"event", "ss"},
                   "start_auto": {"event", "ss"}, "retire": {"event", "ss"}, "preview": {"title", "car", "stages"}, "status": {"event"}}
         require(op in fields and set(body) == fields[op] | {"op"})
+        if op == "publish_native":
+            return self.publish_native(body["event"], body["championship"])
+        if op == "native_events":
+            return self.native_events()
+        if op == "standings":
+            return self.standings(body["event"])
+        if op == "enter_native":
+            return self.enter_online(body["event"], native=True)
         if op == "weekend":
             return self.start(body["event"], 1, weekend=True)
         if op == "website":

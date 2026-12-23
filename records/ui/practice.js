@@ -196,21 +196,112 @@ window.practiceUI = (() => {
     root.append(form);
     if (!cache.adapter) failure("adapter");
   }
-  function onlineButton(ev) {
+  function resultsDialog(title) {
+    const box = node("dialog","");
+    const content = node("div","");
+    box.append(node("h2","",title),content,
+      button(tx("Close","Cerrar"),()=>box.close(),"secondary-button"));
+    box.onclose=()=>box.remove();
+    document.body.append(box);
+    box.showModal();
+    return {box,content};
+  }
+  async function publishCalendar(event) {
+    const {box,content}=resultsDialog(tx("Publish calendar","Publicar calendario"));
+    content.textContent=tx("Looking for your championships…","Buscando tus campeonatos…");
+    try {
+      const data=await api("/api/championships");
+      const events=data.events.filter(e=>e.manage);
+      if(!events.length){
+        content.textContent=tx("Create a single-car championship on ACR Splits first.",
+          "Primero crea un campeonato de un solo coche en ACR Splits.");
+        return;
+      }
+      const choice=picker(events.map(e=>({id:e.id,name:e.title+" · "+new Date(e.starts_at).toLocaleString()})),
+        events[0].id,()=>{confirmBox.checked=false;});
+      const confirmBox=node("input","");
+      confirmBox.type="checkbox";
+      const consent=node("label","");
+      consent.append(confirmBox,tx(" Lock this calendar for seven days of scoring from the championship start. This cannot be edited.",
+        " Fijar este recorrido para siete días de competición desde el inicio del campeonato. No se podrá modificar."));
+      const error=node("p","pr-error");
+      const submit=button(tx("Publish","Publicar"),async()=>{
+        if(!confirmBox.checked)return;
+        submit.disabled=true;
+        choice.disabled=true;
+        try{
+          await request("publish_native",{event:event.id,championship:choice.value});
+          box.close();
+          message(tx("Calendar published. Approved drivers can open Online rallies.",
+            "Calendario publicado. Los pilotos aprobados pueden entrar en Rallies en línea."));
+        }catch{
+          error.textContent=tx("Check the event owner, single car, installed stages and any previous calendar.",
+            "Comprueba el organizador, el coche único, los tramos instalados y si ya existe un calendario.");
+          submit.disabled=false;
+          choice.disabled=false;
+        }
+      });
+      content.replaceChildren(node("p","",event.title+" · "+event.stages.length+" SS · "+event.stages[0].car_name),
+        field(tx("Your championship","Tu campeonato"),choice),consent,error,submit);
+    }catch{
+      content.textContent=tx("Could not load championships.","No se pudieron cargar los campeonatos.");
+    }
+  }
+  async function nativeList() {
+    const {box,content}=resultsDialog(tx("Online Rally Weekends","Rallies en línea"));
+    content.textContent=tx("Checking your entries…","Consultando tus inscripciones…");
+    try {
+      const list=await request("native_events");
+      content.textContent=list.events.length ? "" : tx("No approved seats yet.","Aún no tienes plazas confirmadas.");
+      for(const ev of list.events){
+        const row=node("div","pr-actions");
+        const label=node("div","");
+        label.append(node("strong","",ev.title),node("p","pr-caption",
+          ev.car+" · "+new Date(ev.starts_at).toLocaleString(AppI18n.language)+" – "+
+          new Date(ev.closes_at).toLocaleString(AppI18n.language)));
+        row.append(label,onlineButton(ev,box));
+        content.append(row);
+      }
+    } catch {
+      content.textContent=tx("Native scoring unavailable. Check the server deployment and your Discord session.",
+                             "Cronometraje nativo no disponible. Revisa el servidor y tu sesión de Discord.");
+    }
+  }
+  async function standings(id) {
+    const {content}=resultsDialog(tx("Provisional standings","Clasificación provisional"));
+    content.textContent=tx("Loading…","Cargando…");
+    try {
+      const data=await request("standings",{event:id});
+      content.textContent=data.standings.length ? "" : tx("No finishers yet.","Aún no hay llegadas.");
+      for(const driver of data.standings){
+        const row=node("div","pr-actions");
+        row.append(node("strong","",driver.place+". "+driver.name),node("strong","pr-time",formatTime(driver.total_ms)));
+        content.append(row,node("p","pr-caption",driver.stages.map(s=>ss(s.ss-1)+" "+formatTime(s.total_ms)).join(" · ")));
+      }
+    } catch {
+      content.textContent=tx("Unable to load standings.","No se pudo cargar la clasificación.");
+    }
+  }
+  function onlineButton(ev, nativeBox=null) {
     return button(tx("Race online","Correr en línea"),()=>{
       const dialog=node("dialog","");
-      const info=node("p","",tx(
+      const info=node("p","",nativeBox ? tx(
+        "Starting reserves the entire rally once. ACR Splits receives stage and car IDs, times, penalties and result IDs. Approved pilots see your name and provisional times. Retry any missing receipts before the event closes.",
+        "La salida reserva un único intento para todo el rally. ACR Splits recibe los identificadores del tramo, coche y resultado, tiempos y penalizaciones. Los pilotos aprobados ven tu nombre y tus tiempos provisionales. Reenvía los pendientes antes del cierre.") : tx(
         "Each launch uses your only attempt. ACR Splits will receive your times and compact route samples. Completed entries appear on the website with your pilot name.",
         "Cada salida consume tu único intento. ACR Splits recibirá tus tiempos y muestras de la ruta. Al completar el rally aparecerás en la web con tu nombre de piloto."));
+      const problem=node("p","pr-error");
       const enter=button(tx("Accept and open rally","Aceptar y abrir rally"),async()=>{
         enter.disabled=true;
         try {
-          const result=await request("enter_online",{event:ev.id});
+          const result=await request(nativeBox ? "enter_native" : "enter_online",{event:ev.id});
+          nativeBox?.close();
           selected=result.event;
           dialog.close();
           showView("practice");
         } catch {
-          info.textContent=tx("Unable to load this route. Check your connection, approved entry and stage installation.",
+          dialog.append(problem);
+          problem.textContent=tx("Unable to load this route. Check your connection, approved entry and stage installation.",
                               "No se pudo cargar el recorrido. Comprueba la conexión, la inscripción y los tramos instalados.");
           enter.disabled=false;
         }
@@ -228,8 +319,8 @@ window.practiceUI = (() => {
         if(!site.ready) return failure("server");
         message(site.scoring ? tx("Scoring is available for approved championships. Local rallies stay private.",
                                   "Hay cronometraje para campeonatos aprobados. Los ensayos son privados.") :
-          tx("Connected to acrsplits.online. Championship scoring is not enabled yet.",
-             "Conectado a acrsplits.online. El cronometraje de campeonatos aún no está activo."));
+          tx("Connected to acrsplits.online. Sign in with Discord to check your Rally Weekend entries.",
+             "Conectado a acrsplits.online. Entra con Discord para consultar tus rallies en línea."));
       } catch { failure("server"); }
     },"secondary-button");
   }
@@ -238,11 +329,17 @@ window.practiceUI = (() => {
     const role = organizer ? tx("Organizer","Organizador") : tx("Driver","Piloto");
     const identity = data.local ? tx("Local pilot","Piloto local") : "Discord";
     const top = heading(event?.title || tx("Rally practice","Ensayo de rally"),
-      role+" · "+identity+" · "+(event?.championship
+      role+" · "+identity+" · "+(event?.native_online
+        ? tx("Private Rally Weekend · Provisional results","Rally privado · Resultados provisionales")
+        : event?.championship
         ? tx("One attempt per stage. Times and route samples go to ACR Splits.","Un intento por tramo. Tiempos y muestras de ruta se envían a ACR Splits.")
         : tx("One attempt per stage. Results stay on this PC.","Un intento por tramo. Los resultados se guardan en este PC.")),!!event?.championship);
-    if(event?.championship) top.append(button(tx("View on website","Ver en la web"),()=>$("rally-web").click(),"secondary-button"));
-    else top.append(checkSite());
+    if(!data.local) top.append(button(tx("Online rallies","Rallies en línea"),nativeList,"secondary-button"));
+    if(event?.native_online) top.append(button(tx("Standings","Clasificación"),()=>standings(event.id),"secondary-button"));
+    else if(event?.championship) top.append(button(tx("View on website","Ver en la web"),()=>$("rally-web").click(),"secondary-button"));
+    else if(data.local) top.append(checkSite());
+    if (organizer && !data.local && event && !event.championship && event.stages.length>1)
+      top.append(button(tx("Publish calendar","Publicar calendario"),()=>publishCalendar(event),"secondary-button"));
     if (organizer) top.append(button(tx("New rally","Nuevo rally"),create,event?"secondary-button":"primary-button"));
     if (!event) {
       root.append(node("p","pr-empty",organizer
@@ -287,7 +384,7 @@ window.practiceUI = (() => {
     root.append(board);
     const actions = node("div","pr-actions");
     let hint, action;
-    if (pending) {
+    if (pending && (!active || active.state==="interrupted")) {
       hint=tx("Waiting for the server. Retry sends the saved time without starting a new attempt.",
               "Esperando al servidor. Reenviar el tiempo guardado no consume otro intento.");
       action=button(tx("Retry submission","Reenviar tiempo"),()=>perform(
@@ -301,6 +398,11 @@ window.practiceUI = (() => {
     } else if (!active && event.transition==="waiting") {
       hint=tx("Time saved. Stay at Service Park while the next stage loads.",
               "Tiempo guardado. Quédate en el parque de asistencia mientras se carga el siguiente tramo.");
+    } else if (event.native_online && !active && !done.length) {
+      hint=tx("Reserves the whole rally. Choose Next Stage inside ACR after each finish.",
+              "Reserva el rally completo. Elige Siguiente tramo en ACR tras cada llegada.");
+      action=button(tx("Start rally","Iniciar rally"),()=>perform(
+        tx("Reserving the rally…","Reservando el rally…"),()=>request("weekend",{event:event.id})));
     } else if (!active && !done.length && data.local && !event.championship && event.stages.length>1 &&
                event.stages.every(s=>/^ContourLidar[a-f0-9]{12}FullForward$/.test(s.stage))) {
       const mode = picker([
@@ -409,7 +511,8 @@ window.practiceUI = (() => {
     editing = false;
     heading("Rallies",tx("Checking access…","Comprobando acceso…"));
     try {
-      const access = await request("permissions");
+      // A website outage must not hide queued results or block Supabase retries.
+      const access = await request("permissions").catch(()=>({organizer:false}));
       if(n!==serial)return;
       organizer = access.organizer;
       await update(true);

@@ -28,7 +28,7 @@ Open the printed executable. The development folder includes a local path in `pr
 | `--driver` | Participant only. While signed out this shares the same local pilot and attempt history. |
 | `--discord` | Requires the existing Discord sign-in and pilot name. The service's organizer flag controls creation. |
 
-Signing in also switches the default build to the Discord identity and its service role. GitHub membership does not grant an event role. For a single attempt across a rehearsal, stay on the same identity. Rallies created on this PC always stay local. Signing in alone never uploads a rehearsal. Anyone who controls the PC can change local configuration or storage. Keep this build out of public competitions.
+Signing in also switches the default build to the Discord identity and its service role. GitHub membership does not grant an event role. For a single attempt across a rehearsal, stay on the same identity. Local practice results stay on this PC. Publishing explicitly shares only the route. Enter the separate online event to submit new results. Anyone who controls the PC can change local configuration or storage. Keep this build out of public competitions.
 
 ## Automate the same rehearsal
 
@@ -59,7 +59,7 @@ For a fresh local entry launch one native Rally Weekend with the full route. Thi
 & $client wait $event --timeout 1800
 ```
 
-The calendar uses 2–12 installed Contour stages on a single Wales day with fixed starting conditions. SS1 has the only service park. A verified DefaultRally finish arms capture for the next stage in the same transaction. No second launch is issued. `park_confirmed` is false for subsequent stages by design. After launch Splits checks the order, stage, car and matching fresh save results. Online championships still use Free Practice pending [server support](../integration/README.md).
+The calendar uses 2–12 installed Contour stages on a single Wales day with fixed starting conditions. SS1 has the only service park. A verified DefaultRally finish arms capture for the next stage in the same transaction. No second launch is issued. `park_confirmed` is false for subsequent stages by design. After launch Splits checks the order, stage, car and matching fresh save results. Approved native entries use [Supabase scoring](../integration/README.md).
 
 Alternatively, for a **different fresh entry**, use Free Practice.
 
@@ -74,7 +74,27 @@ Alternatively, for a **different fresh entry**, use Free Practice.
 - These commands print JSON and return a nonzero exit code on request errors. Keep the local runtime file private. No token, game profile or database path is needed on the command line.
 - For unattended testing without Steam, run `python -B -m unittest records.test_practice.PracticeTests.test_agent_rehearsal_over_http`. This starts an isolated local server and tests two stages through the same client using simulated game data.
 
-## Timed championships
+## Native scoring for approved championships
+
+Sign in with Discord in the practice build. An ACR Splits organizer creates a single-car championship on the website and approves each driver, including themselves if racing. For Gold Hill the championship must use `SkodaFabiaRSRally2` or `Skoda Fabia RS Rally2`. In **Rallies**, select a local route, choose **Publish calendar** and confirm the matching championship. Only the championship owner with the organizer role can attach the calendar. The fixed seven-day window starts at the championship's scheduled start.
+
+Drivers choose **Rallies → Online rallies → Race online → Accept and open rally**. Click **Start rally** once, use **Next Stage** inside ACR and open **Rally Result** after the final stage. Keep Splits running. Each confirmed upload shows a receipt. **Standings** shows provisional totals for approved finishers. The website needs its own [display integration](../integration/README.md). The CLI equivalent uses the existing local session.
+
+```powershell
+# Organizer only. Select a local route and the existing website championship.
+& $client publish_native $localEvent $championshipUuid --confirm
+# Driver, including an approved organizer
+& $client native_events
+$entry = (& $client enter_native $championshipUuid --confirm | ConvertFrom-Json).event
+& $client weekend $entry --confirm
+& $client status $entry
+& $client sync $entry
+& $client standings $entry
+```
+
+The launcher reserves the full route before starting Steam and queues saved results in order. Retrying a lost reply reuses the same tickets. New results must arrive before the deadline. Choose **Retry submission** after reconnecting. There is no automatic replay or reset of a spent entry. No past local results are submitted.
+
+## Free Practice championships (separate v1 proposal)
 
 **Check website** or `rally.cmd website` only reads the public readiness endpoint. Until the [server integration](../integration/README.md) is deployed, scoring remains unavailable. Once enabled, use **Championships → Race online** on an approved event. Accept sharing your pilot name, official times and compact route samples. The launcher validates the fixed server itinerary against the installed stages before creating a separate entry. The reservation is made before launch. Only a matching server receipt unlocks another online start. **Retry submission** resends the saved result. **View on website** opens Championships. Select the same event there.
 
@@ -93,7 +113,7 @@ One total matched exactly. In the second event Splits was 1 ms above ACR's displ
 - The local API uses the app's existing loopback host, origin and session token checks. The driver sends only the event and stage number. The engine rechecks the frozen selection, then waits for Quick Drive's exact service park proof.
 - The first observed capture is bound to the reserved attempt. A unique new result from the selected game mode must match the stage, car and capture time. The stored official time already includes the penalty. Private rehearsal traces do not enter the public time upload workflow.
 - Starting conditions are checked at launch. In-game restarts, changed conditions after arrival, lost telemetry and incomplete saves remain live-test cases. This feature does not disable ACR's pause-menu restart.
-- Championship attempts are separate from the personal-best endpoint. The SQL and web handler here are proposals for the private service. Deployment and real route validation are still pending.
+- Championship attempts are separate from the personal-best endpoint. The v2 function is deployed. Independent server-side route validation and website rendering are pending.
 - Before public use, verify on two PCs with matching packages. Check a slower second stage, a penalty, disconnection, duplicate submission, final standings and refusal of another attempt.
 
 Run `python -B -m unittest records.test_practice` from the root with a development Python. The fixtures simulate Quick Drive and game data and do not launch Steam or submit times.

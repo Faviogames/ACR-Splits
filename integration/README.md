@@ -1,17 +1,39 @@
 # Ensayo privado de ACR Splits
 
-La rama incluye un adaptador de ejemplo para el servidor y la web. El repositorio público contiene el cliente. Nadie ha desplegado esta propuesta en el servicio real desde aquí. Antes de activarla, comparar el contrato con el trabajo que ya exista en el servidor privado. Mantener las claves, los tokens, las trazas y los datos reales fuera del repositorio.
+## Rally Weekend nativo · v2
 
-## Rally Weekend nativo · siguiente decisión
+El proyecto Supabase de ACR Splits ya tiene [la función v2](native-weekend.sql). **No vuelvas a ejecutar la migración en ese proyecto.** La función usa los pilotos, organizadores e inscripciones del sitio. El calendario y los resultados provisionales se guardan por separado. Los récords personales quedan intactos.
 
-El cliente de ensayo ya puede lanzar un calendario completo desde **Rallies** sin iniciar sesión. Usa [esta versión del adaptador](https://github.com/generaljudas/acr-quick-drive/commit/dab0881c7f3fc01f198aa048985deef91b5d1a81). En dos pruebas reales con Gold Hill, **Siguiente tramo** cargó el segundo tramo sin pasar por el menú. ACR guardó los dos resultados como `DefaultRally`. La clasificación local del juego incluye un rival de IA. Solo el piloto real debe figurar en la web.
+1. Un organizador de ACR Splits crea un campeonato de un solo coche en la web. Usar el identificador exacto del coche o su nombre de catálogo, por ejemplo `SkodaFabiaRSRally2` o `Skoda Fabia RS Rally2`. Aprobar la inscripción de cada piloto, incluido el organizador si compite. Ser miembro de GitHub o de Supabase no da ese permiso de organizador.
+2. En el cliente de ensayo, entrar con Discord, elegir **Rallies → Nuevo rally** y preparar de 2 a 12 tramos Contour. Para Gold Hill usar mañana despejada y tarde con lluvia ligera al 50% de humedad. Con el recorrido local seleccionado, elegir **Publicar calendario** y confirmar el campeonato correcto. Solo su propietario con rol de organizador puede hacerlo. El calendario queda fijo. El plazo dura 168 horas desde la salida programada. Para cambiarlo se necesita otro campeonato.
+3. En ambos PC abrir **Rallies → Rallies en línea → Correr en línea**. Revisar y aceptar el envío de tiempos. La app compara la instalación y las condiciones de cada tramo con el calendario. **Iniciar rally** reserva todos los tramos de una vez. Seguir en ACR con **Siguiente tramo** y al final **Resultado del rally**. Mantener Splits abierto. Las descargas e instalaciones se coordinan directamente entre los dos.
+4. Revisar los recibos por tramo y abrir **Clasificación**. Solo aparecen pilotos aprobados que terminaron todo el recorrido. Al perder conexión se conservan los tiempos en el PC. **Reenviar tiempo** recupera el mismo recibo sin repetir el tramo. El servidor debe recibir cada tiempo nuevo antes del cierre. Un recibo ya emitido se puede recuperar después.
 
-**El protocolo v1 de abajo sigue usando Práctica libre.** ACR puede avanzar en el calendario nativo antes de que llegue un recibo de Internet. Para activar Rally Weekend en línea, propongo revisar juntos lo siguiente.
+### Conexión de la web
 
-- Reservar una única participación con el calendario completo bloqueado antes de lanzar. Vincular cada resultado al piloto, a esa participación y al número de tramo, incluso si se repite la carretera.
-- Guardar entregas pendientes de forma duradera, aceptar reenvíos sin duplicados y mantener los resultados en orden. Decidir qué hacer si el piloto pierde conexión, reinicia, abandona o se pasa la hora de cierre.
-- Confirmar la convención de tiempo. En una de las dos pruebas, redondear los milisegundos del guardado dio 1 ms más que la pantalla del juego. Mantener el mismo criterio en el cliente y en la web.
-- Completar un ensayo de dos PC y dos carreteras diferentes. Activar el modo en línea con una señal de versión propia solo tras validar las reglas.
+En el detalle del campeonato, usar el cliente de Supabase de la sesión del piloto. [El componente](standings.mjs) está listo para integrar en la web privada. La instalación de SQL por sí sola no cambia la página.
+
+```js
+import { showNativeStandings } from "./standings.mjs"
+await showNativeStandings(contenedor, campeonato.id, supabase)
+```
+
+La función `acr_weekend_v2` solo acepta sesiones autenticadas. El cliente envía `{payload: {version: 2, action, event, ...}}`. El servidor deriva el piloto de la sesión y comprueba la inscripción en cada solicitud. Las operaciones son `publish`, `list`, `route`, `reserve`, `finish` y `standings`. No colocar claves privadas en la app, la web ni este repositorio.
+
+### Pruebas y límites
+
+Con Node 22+, `@electric-sql/pglite@0.3.14` y Python de desarrollo, ejecutar desde la raíz en Windows. Las pruebas usan una base temporal y datos simulados.
+
+```powershell
+node integration/test-native.mjs
+python -B integration/test_native_client.py
+```
+
+Los tiempos oficiales incluyen penalizaciones. Los resultados son provisionales. El servidor comprueba orden, coche, etapa, tiempos y duplicados. Las pruebas del guardado y de las condiciones proceden del cliente. Falta la validación independiente del recorrido y de los reinicios. Verificar con dos cuentas antes de abrir el evento.
+
+## Práctica libre · propuesta v1 independiente
+
+Lo siguiente solo corresponde al modo anterior. El lanzamiento nativo no necesita este controlador ni el indicador `rally_protocol: 1`.
 
 ## Preparar el ensayo
 

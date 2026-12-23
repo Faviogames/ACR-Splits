@@ -35,11 +35,15 @@ def request(body):
 def run(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="op", required=True)
-    for op in ("permissions", "catalog", "overview", "live", "website"):
+    for op in ("permissions", "catalog", "overview", "live", "website", "native_events"):
         commands.add_parser(op)
+    publish = commands.add_parser("publish_native")
+    publish.add_argument("event", help="local rally id")
+    publish.add_argument("championship", help="existing single-car championship UUID")
+    publish.add_argument("--confirm", required=True, action="store_true", help="permanently attach this calendar")
     for op in ("preview", "create"):
         commands.add_parser(op).add_argument("file", type=Path, help="rally JSON file")
-    for op in ("status", "join", "start", "retire", "wait", "enter_online", "sync", "weekend"):
+    for op in ("status", "join", "start", "retire", "wait", "enter_online", "sync", "weekend", "enter_native", "standings"):
         sub = commands.add_parser(op)
         sub.add_argument("event")
         if op in ("start", "retire"):
@@ -47,7 +51,10 @@ def run(argv):
         if op == "start":
             sub.add_argument("--continuous", action="store_true", help="load subsequent stages from service park")
         if op == "weekend":
-            sub.add_argument("--confirm", required=True, action="store_true", help="start the full local Contour Rally Weekend")
+            sub.add_argument("--confirm", required=True, action="store_true", help="reserve and launch a full Contour Rally Weekend")
+        if op == "enter_native":
+            sub.add_argument("--confirm", required=True, action="store_true",
+                             help="share saved stage times and result IDs with the private event")
         if op == "enter_online":
             sub.add_argument("--confirm", required=True, action="store_true",
                              help="share verified times and route samples with ACR Splits")
