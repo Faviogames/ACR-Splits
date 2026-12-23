@@ -106,9 +106,23 @@ Two separate two-stage Gold Hill rallies completed in the Škoda Fabia RS Rally2
 
 One total matched exactly. In the second event Splits was 1 ms above ACR's display. The saved elapsed time rounded to milliseconds agrees with telemetry. Single-precision addition followed by truncation reproduces the lower display value in this case. Confirm the scoring convention before comparing close finishes. No adjustments to official times were made. Different roads and longer rallies have simulated coverage only.
 
+## Gold Hill online rehearsal
+
+On 23 December 2026 UTC, one approved organizer also entered as a driver in a private championship. The practice client launched both Gold Hill stages in one native Rally Weekend with the Škoda Fabia RS Rally2. The rehearsal used the launcher API for entry and scoring. The website registration flow and the desktop standings dialog still need a two-PC walkthrough.
+
+| Stage | Starting conditions | Driving time | Penalty | Saved total |
+| --- | --- | ---: | ---: | ---: |
+| SS1 | 08:05, clear, dry | 4.465 s | 15.000 s | 19.465 s |
+| SS2 | 15:45, light rain, 50% wetness | 6.042 s | 5.000 s | 11.042 s |
+| Rally | | 10.507 s | 20.000 s | **30.507 s** |
+
+After SS1 the server returned no finishers. After SS2 it returned one provisional finisher in first place. A direct database check found exactly two finishes with distinct receipts. Retrying sync preserved both receipts. The overall time matched ACR's Rally Result. The SS2 screen showed 11.041 s, one millisecond below the saved time. Keep the saved totals for this comparison and agree on rounding before the public event.
+
+Use a fresh championship for the two-PC rehearsal. Check that both drivers see the same order and totals, including a slower second pass, and compare the website once its standings component is connected. The two-driver SQL test uses simulated data.
+
 ## Evidence and next steps
 
-- A two-stage Gold Hill test on one PC reached both service parks in the same ACR process, first with light rain at 15:45 and 50% wetness, then clear at 08:05 and 0%. Both times included penalties. The local ledger and isolated scoring test with a stand-in validator agreed on the total. No live server submission. The game still offers Restart.
+- An earlier Free Practice test on one PC reached both service parks in the same ACR process, first with light rain at 15:45 and 50% wetness, then clear at 08:05 and 0%. Both times included penalties. The local ledger and isolated scoring test with a stand-in validator agreed on the total. That test stayed local. The game still offers Restart.
 
 - The local API uses the app's existing loopback host, origin and session token checks. The driver sends only the event and stage number. The engine rechecks the frozen selection, then waits for Quick Drive's exact service park proof.
 - The first observed capture is bound to the reserved attempt. A unique new result from the selected game mode must match the stage, car and capture time. The stored official time already includes the penalty. Private rehearsal traces do not enter the public time upload workflow.
