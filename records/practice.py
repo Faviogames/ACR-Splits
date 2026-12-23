@@ -35,6 +35,8 @@ class Practice:
                     ticket TEXT UNIQUE, request TEXT, trace TEXT UNIQUE,
                     result TEXT UNIQUE, raw INTEGER, penalty INTEGER, total INTEGER,
                     PRIMARY KEY(rally, pilot, ss));
+                CREATE TABLE IF NOT EXISTS weekends(
+                    rally TEXT, pilot TEXT, PRIMARY KEY(rally,pilot));
                 CREATE TABLE IF NOT EXISTS linked(
                     rally TEXT PRIMARY KEY, championship TEXT, pilot TEXT, UNIQUE(championship,pilot));
                 CREATE TABLE IF NOT EXISTS bookings(
@@ -141,15 +143,19 @@ class Practice:
                     LEFT JOIN linked l ON l.rally=r.id LEFT JOIN entries e ON e.rally=r.id AND e.pilot=?
                     WHERE (l.rally IS NULL OR l.pilot=?) AND (? IS NULL OR r.id=?)
                     ORDER BY r.rowid DESC""", (pilot, pilot, event, event)):
+                native = bool(db.execute("SELECT 1 FROM weekends WHERE rally=? AND pilot=?",
+                                         (r["id"], pilot)).fetchone())
                 attempts = db.execute("""SELECT s.ss,state,raw,penalty,total,receipt,
                     request IS NOT NULL AS park_confirmed FROM starts s LEFT JOIN bookings b ON b.ticket=s.ticket
                     WHERE s.rally=? AND pilot=? ORDER BY s.ss""", (r["id"], pilot))
                 travel = self.travel
                 events.append({"championship": r["championship"],
                                "transition": travel[2] if travel and travel[:2] == (r["id"], pilot) else None,
+                               "weekend": native,
                                "id": r["id"], "title": r["title"], "stages": json.loads(r["route"]),
                                "joined": bool(r["pilot"]), "attempts": [
-                                   dict(a, park_confirmed=bool(a["park_confirmed"])) for a in attempts]})
+                                   dict(a, park_confirmed=bool(a["park_confirmed"]) and (not native or a["ss"] == 1))
+                                   for a in attempts]})
         return {"events": events, "local": pilot == "local-pilot"}
 
     def status(self, event):
@@ -179,7 +185,7 @@ class Practice:
             require(added.rowcount == 1, "joined")
         return {}
 
-    def start(self, event, ss, *, continuous=False, parent=None):
+    def start(self, event, ss, *, continuous=False, parent=None, weekend=False):
         pilot = self.pilot()
         if parent:
             require(pilot == parent["pilot"] and event == parent["rally"] and ss == parent["ss"] + 1, "login")
@@ -197,11 +203,21 @@ class Practice:
                 require(db.execute("SELECT count(*) FROM bookings WHERE rally=? AND receipt IS NOT NULL",
                                    (event,)).fetchone()[0] == ss - 1, "locked")
 
+            if weekend:
+                require(not link and pilot == "local-pilot" and ss == 1 and not continuous and not parent
+                        and 2 <= len(route) <= 12 and all(
+                            re.fullmatch(r"ContourLidar[a-f0-9]{12}FullForward", s["stage"])
+                            and s["car"] == stage["car"] for s in route), "locked")
+                require(not db.execute("SELECT 1 FROM starts WHERE rally=? AND pilot=?", (event, pilot)).fetchone(), "locked")
         # Only the frozen route supplies CLI arguments. Do slow checks outside the capture lock.
         if not parent:
             self.launcher.check_closed()
-        preview = self.launcher.preview(stage, continuous=True) if continuous else self.launcher.preview(stage)
-        require(preview == stage, "mismatch")
+        if weekend:
+            for spec in route:
+                require(self.launcher.preview(spec, weekend=True) == spec, "mismatch")
+        else:
+            preview = self.launcher.preview(stage, continuous=True) if continuous else self.launcher.preview(stage)
+            require(preview == stage, "mismatch")
         if parent:
             require(self.launcher.at_park(parent["request"]), "park_lost")
         ticket = uuid.uuid4().hex
@@ -217,6 +233,8 @@ class Practice:
             inserted = db.execute("""INSERT OR IGNORE INTO starts(rally,pilot,ss,state,ticket)
                                      VALUES (?,?,?,'launching',?)""", (event, pilot, ss, ticket))
             require(inserted.rowcount == 1, "busy")
+            if weekend:
+                db.execute("INSERT INTO weekends VALUES (?,?)", (event, pilot))
             self.travel = None
             self.continuous_ticket = ticket if continuous and ss < len(route) else None
         if link:
@@ -233,7 +251,9 @@ class Practice:
                 raise
         # Commit before Steam starts. Ambiguous launches always keep their one attempt.
         try:
-            if continuous:
+            if weekend:
+                request = self.launcher.weekend(route)
+            elif continuous:
                 request = self.launcher.start(stage, continuous=True, previous=parent["request"] if parent else None)
             else:
                 request = self.launcher.start(stage)
@@ -262,10 +282,14 @@ class Practice:
     def bind(self, capture):
         """Bind only the first observed trace after service park confirmation."""
         with self.transaction() as db:
-            row = db.execute("SELECT ticket FROM starts WHERE state='ready'").fetchone()
+            row = db.execute("""SELECT ticket, w.rally AS weekend FROM starts s
+                                LEFT JOIN weekends w ON w.rally=s.rally AND w.pilot=s.pilot
+                                WHERE state='ready'""").fetchone()
             if not row:
                 return
             capture["practice_ticket"] = row["ticket"]
+            if row["weekend"]:
+                capture["native_weekend"] = True
             # Match the actual saved stage first. Filtering on the scheduled ID
             # here could let a later run with an identical time replace a mismatch.
             db.execute("UPDATE starts SET state=?,trace=? WHERE ticket=?",
@@ -282,10 +306,14 @@ class Practice:
                 return False
             if row["state"] == "finished":
                 return row["result"] == proof["result_id"]
-            stage = json.loads(row["route"])[row["ss"]-1]
+            route = json.loads(row["route"])
+            stage = route[row["ss"]-1]
             raw, penalty, total = (result[k] for k in ("raw_time_ms", "penalty_ms", "official_time_ms"))
+            weekend = db.execute("SELECT 1 FROM weekends WHERE rally=? AND pilot=?",
+                                 (row["rally"], row["pilot"])).fetchone()
+            expected = "DefaultRally" if weekend else "DefaultFreePractice"
             if not (row["state"] == "driving" and row["request"] and result["start_observed"]
-                    and result["capture_status"] == "closed" and proof["mode"] == "DefaultFreePractice"
+                    and result["capture_status"] == "closed" and proof["mode"] == expected
                     and proof["stage_game_id"] == stage["stage"] and proof["car_game_id"] == stage["car"]
                     and raw > 0 and penalty >= 0 and abs(total - raw - penalty) <= 1):
                 db.execute("UPDATE starts SET state='interrupted' WHERE ticket=?", (row["ticket"],))
@@ -293,6 +321,11 @@ class Practice:
             updated = db.execute("""UPDATE OR IGNORE starts SET state='finished',result=?,raw=?,penalty=?,total=?
                                     WHERE ticket=?""", (proof["result_id"], raw, penalty, total, row["ticket"]))
             accepted = updated.rowcount == 1
+            if accepted and weekend and row["ss"] < len(route):
+                # ACR owns Next Stage. Arm the next capture without launching Steam or claiming another park.
+                db.execute("""INSERT INTO starts(rally,pilot,ss,state,ticket,request)
+                              VALUES (?,?,?,'ready',?,?)""",
+                           (row["rally"], row["pilot"], row["ss"]+1, uuid.uuid4().hex, row["request"]))
         return accepted
 
     def saved(self, ticket):
@@ -346,11 +379,13 @@ class Practice:
 
     def command(self, body):
         op = body.get("op")
-        fields = {"website": set(), "enter_online": {"event"}, "sync": {"event"},
+        fields = {"weekend": {"event"}, "website": set(), "enter_online": {"event"}, "sync": {"event"},
                   "overview": set(), "permissions": set(), "catalog": set(), "live": set(),
                   "create": {"title", "car", "stages"}, "join": {"event"}, "start": {"event", "ss"},
                   "start_auto": {"event", "ss"}, "retire": {"event", "ss"}, "preview": {"title", "car", "stages"}, "status": {"event"}}
         require(op in fields and set(body) == fields[op] | {"op"})
+        if op == "weekend":
+            return self.start(body["event"], 1, weekend=True)
         if op == "website":
             try:
                 return self.engine.online.scoring()

@@ -73,10 +73,10 @@ class SaveWatch:
         self.path = path
         self.done = None
 
-    def poll(self):
+    def poll(self, settle_seconds=10):
         before = self.path.stat()
         signature = (before.st_mtime_ns, before.st_size, before.st_ino)
-        if signature == self.done or time.time() - before.st_mtime < 10:
+        if signature == self.done or time.time() - before.st_mtime < settle_seconds:
             return None
         data = read_shared_file(self.path)
         after = self.path.stat()
@@ -200,7 +200,10 @@ class Engine:
 
     def poll_save(self):
         try:
-            report = self.watch.poll()
+            # In Rally Weekend the game can load the next stage before the normal
+            # ten-second wait. Still require an unchanged file and a complete, new save result.
+            active = self.recorder.active
+            report = self.watch.poll(1) if active and active.get("native_weekend") else self.watch.poll()
         except FileNotFoundError:
             self.error = "Todavía no encontramos un guardado de ACR."
             return

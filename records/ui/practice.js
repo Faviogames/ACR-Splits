@@ -8,6 +8,7 @@ window.practiceUI = (() => {
   let selected = "", session = "", snapshot = "", serial = 0, cache = null, draft;
   const options = {
     launching:["Launching","Abriendo"], ready:["Service park","Asistencia"],
+    staged:["Next stage","Siguiente tramo"],
     driving:["Driving","En pista"], interrupted:["Retired","Retirado"],
     morning:["Morning","Mañana"], noon:["Noon","Mediodía"], evening:["Evening","Tarde"],
     night:["Night","Noche"], clear:["Clear","Despejado"], lightclouds:["Light clouds","Pocas nubes"],
@@ -76,7 +77,7 @@ window.practiceUI = (() => {
       adapter:["Set up the Quick Drive add-on with ACR closed first.","Configura el complemento de Quick Drive con ACR cerrado."],
       no_stages:["No installed Contour stages were found.","No se encontraron etapas de Contour instaladas."],
       capture:["Enable automatic capture and wait for a readable ACR profile with no active run.","Activa la captura y espera a que se lea el perfil de ACR sin una pasada activa."],
-      upgrade:["Update Quick Drive and its session add-on to use continuous stages.","Actualiza Quick Drive y su complemento para encadenar tramos."],
+      upgrade:["Update Quick Drive and its session add-on for this launch mode.","Actualiza Quick Drive y su complemento para encadenar tramos."],
       close_game:["Close ACR before starting the next stage.","Cierra ACR antes de iniciar la siguiente etapa."],
       mismatch:["The stage or settings changed. Check the installation.","La etapa o sus condiciones cambiaron. Revisa la instalación."],
       wetness:["Raise the starting wetness for the selected weather.","Aumenta la humedad inicial para ese clima."],
@@ -279,7 +280,7 @@ window.practiceUI = (() => {
           : tx("Saved locally · awaiting receipt","Guardado en este PC · pendiente de confirmación")));
         right.append(node("strong","pr-time",formatTime(a.total)),node("small","",formatTime(a.raw)+" + "+formatTime(a.penalty)));
       } else right.textContent = i>done.length ? tx("Locked","Bloqueado") :
-        active ? label(active.state) : tx("Next","Siguiente");
+        active ? label(event.weekend && i>0 && active.state==="ready" ? "staged" : active.state) : tx("Next","Siguiente");
       row.append(node("b","",ss(i)),detail,right);
       board.append(row);
     });
@@ -300,6 +301,30 @@ window.practiceUI = (() => {
     } else if (!active && event.transition==="waiting") {
       hint=tx("Time saved. Stay at Service Park while the next stage loads.",
               "Tiempo guardado. Quédate en el parque de asistencia mientras se carga el siguiente tramo.");
+    } else if (!active && !done.length && data.local && !event.championship && event.stages.length>1 &&
+               event.stages.every(s=>/^ContourLidar[a-f0-9]{12}FullForward$/.test(s.stage))) {
+      const mode = picker([
+        {id:"weekend",name:tx("Rally Weekend · native trial","Fin de semana de rally · prueba nativa")},
+        {id:"start_auto",name:tx("Free Practice · continuous","Práctica libre · continua")},
+        {id:"start",name:tx("Free Practice · manual","Práctica libre · manual")}
+      ],"weekend",()=>describe());
+      const details = node("p","pr-caption");
+      function describe() {
+        details.textContent = mode.value==="weekend"
+          ? tx("One attempt per stage. Choose Next Stage in ACR after each finish. Open Rally Result at the end. Local rehearsal only.",
+               "Un intento por tramo. Elige Siguiente tramo en ACR tras cada llegada. Consulta el resultado del rally al terminar. Solo ensayo local.")
+          : mode.value==="start_auto"
+          ? tx("Each launch uses one attempt. Choose Service Park after each finish to load the next stage.",
+               "Cada salida consume un intento. Vuelve a asistencia para cargar el siguiente tramo.")
+          : tx("Each launch uses one attempt. Close ACR between stages.","Cada salida consume un intento. Cierra ACR entre tramos.");
+      }
+      describe();
+      root.append(field(tx("Launch mode","Modo de inicio"),mode));
+      actions.append(details,button(tx("Start rally","Iniciar rally"),()=>perform(
+        tx("Checking stages and starting ACR…","Verificando tramos y abriendo ACR…"),
+        ()=>mode.value==="weekend" ? request("weekend",{event:event.id}) : request(mode.value,{event:event.id,ss:1}))));
+      root.append(actions);
+      return;
     } else if (!active) {
       const n=done.length+1;
       const auto = node("input","");
@@ -328,6 +353,14 @@ window.practiceUI = (() => {
         interrupted:["Attempt closed without a verified finish. No restart is available.",
                      "Intento cerrado sin llegada verificada. No se puede reiniciar."]
       };
+      if (event.weekend) {
+        if(active.ss>1) hints.ready=["Choose Next Stage in ACR. The next capture is armed.",
+                                   "Elige Siguiente tramo en ACR. La captura está preparada."];
+        hints.driving=active.ss===event.stages.length ?
+          ["Finish in ACR and open Rally Result. Leave Splits running while the time saves.",
+           "Termina en ACR y abre el resultado del rally. Deja Splits abierto mientras se guarda el tiempo."] :
+          ["After finishing, choose Next Stage in ACR.","Al terminar, elige Siguiente tramo en ACR."];
+      }
       hint=tx(...hints[active.state]);
       if (["ready","driving"].includes(active.state)) {
         action = button(tx("Retire…","Abandonar…"),()=>{

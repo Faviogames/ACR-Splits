@@ -39,13 +39,15 @@ def run(argv):
         commands.add_parser(op)
     for op in ("preview", "create"):
         commands.add_parser(op).add_argument("file", type=Path, help="rally JSON file")
-    for op in ("status", "join", "start", "retire", "wait", "enter_online", "sync"):
+    for op in ("status", "join", "start", "retire", "wait", "enter_online", "sync", "weekend"):
         sub = commands.add_parser(op)
         sub.add_argument("event")
         if op in ("start", "retire"):
             sub.add_argument("--stage", type=int, required=True, dest="ss")
         if op == "start":
             sub.add_argument("--continuous", action="store_true", help="load subsequent stages from service park")
+        if op == "weekend":
+            sub.add_argument("--confirm", required=True, action="store_true", help="start the full local Contour Rally Weekend")
         if op == "enter_online":
             sub.add_argument("--confirm", required=True, action="store_true",
                              help="share verified times and route samples with ACR Splits")
@@ -75,7 +77,7 @@ def run(argv):
                 raise ValueError("timeout")
             time.sleep(1)
     result = request(args)
-    if args["op"] in ("start", "start_auto", "join", "retire"):
+    if args["op"] in ("start", "start_auto", "join", "retire", "weekend"):
         return request({"op": "status", "event": args["event"]})
     return result
 

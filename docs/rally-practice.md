@@ -1,19 +1,20 @@
 # ACR Splits · Local rally practice
 
-This branch adds **Rallies** to a separate development build of the Windows app. It launches real ACR Free Practice sessions via an existing Quick Drive installation. The public Championships lobby remains independent. The organizer and pilot on the same PC can rehearse the full sequence before any event is opened online.
+This development build adds **Rallies** to ACR Splits. Drivers launch a native Rally Weekend or Free Practice from Splits. Quick Drive and its matching game add-on handle the launch in the background.
 
 ## Drive a rehearsal
 
 1. Close ACR and the regular ACR Splits app. Open the practice build. Leave automatic capture on. Wait for the app to read your ACR profile.
 2. In **Rallies**, choose **New rally**. Set a name and one car. Pick the installed Contour route, time preset, weather, starting wetness and snow for each stage. Add or remove rows as needed. Repeating Gold Hill in separate rows is supported for testing.
 3. Choose **Create rally**. Quick Drive previews all rows. The saved itinerary shows each resolved clock and stays fixed. To change it, create a separate event.
-4. Choose **Join rally**, then **Start stage 1**. Joining does not use a start. After preflight, the app reserves the only attempt before launching Steam. A failed preflight is safe to correct. If launch or service park confirmation fails after reservation, the attempt stays spent.
-5. Leave Splits running. For multi-stage events the **Load each next stage** checkbox starts checked. Each automatic launch uses one attempt. At the end of a stage select **Service Park** in ACR and wait there. Once the saved finish matches, Splits requests the next service park. The game can show its main menu briefly during travel. Leave it alone and choose **Start Session** at the new park. Select **Service Park** after the last finish too so ACR saves the time. If you disabled continuous stages or the handoff paused before reservation, close ACR before starting the next stage manually.
-6. Reopen the same event under the same pilot to resume. After the last stage the rally shows the total and no more starts. If a result never appears, **Retire** closes that entry permanently. Wait for any delayed save before retiring.
+4. Choose **Join rally**. In a signed-out local rehearsal with multiple Contour stages select **Rally Weekend · native trial** and **Start rally**. This sends the complete calendar to ACR. A single stage uses **Start stage 1**. Joining does not spend a start. A failed launch after reservation consumes the attempt.
+5. Keep Splits running. In **Rally Weekend** choose **Start Stage** at the first service park. On the results screen choose **Next Stage** to load the following road directly. After the final stage choose **Rally Result** to see the total. Splits captures the result in the background. No return to the main menu is needed for scoring.
+6. For **Free Practice · continuous**, select **Service Park** after every finish and wait there. The game briefly loads its menu between sessions. For **Free Practice · manual** close ACR between stages.
+7. Free Practice can resume between stages under the same pilot. Keep the app open for the entire native rally. Resuming a saved native event is untested. After a final finish further attempts are locked. **Retire** permanently closes an unfinished entry.
 
 ## Build separately
 
-Use Windows x64, the .NET 10 SDK and desktop runtime, and a trusted Python 3.14 Windows x64 embeddable runtime folder. You can use the Python folder inside an installed ACR Splits client. Continuous stages require the [Quick Drive continuation branch](https://github.com/generaljudas/acr-quick-drive/tree/feature/rally-continuation) and its matching session add-on. A regular 0.2.3 launcher supports manual launches only. Clear the checkbox for that version. No stage downloads or installation are performed.
+Use Windows x64, the .NET 10 SDK and desktop runtime, and a trusted Python 3.14 Windows x64 embeddable runtime folder. You can use the Python folder inside an installed ACR Splits client. Native mode needs [Quick Drive dab0881](https://github.com/generaljudas/acr-quick-drive/commit/dab0881c7f3fc01f198aa048985deef91b5d1a81) or a compatible build and matching session add-on. Select manual mode on regular 0.2.3. No stage downloads or installation are performed.
 
 ```powershell
 ./records/build_practice.ps1 -QuickDrive "PATH_TO/Quick Drive.exe" -PythonRuntime "PATH_TO/python"
@@ -51,7 +52,16 @@ if (!$event) { throw 'Rally creation failed' }
 & $client status $event
 ```
 
-The following command spends the first attempt after preflight and launches ACR. Keep Splits open. A successful `start` waits for the service park confirmation. If the client loses contact, inspect `status` before taking any further action.
+For a fresh local entry launch one native Rally Weekend with the full route. This consumes the start after preflight. Run `status` if the client loses contact.
+
+```powershell
+& $client weekend $event --confirm
+& $client wait $event --timeout 1800
+```
+
+The calendar uses 2–12 installed Contour stages on a single Wales day with fixed starting conditions. SS1 has the only service park. A verified DefaultRally finish arms capture for the next stage in the same transaction. No second launch is issued. `park_confirmed` is false for subsequent stages by design. After launch Splits checks the order, stage, car and matching fresh save results. Online championships still use Free Practice pending [server support](../integration/README.md).
+
+Alternatively, for a **different fresh entry**, use Free Practice.
 
 ```powershell
 & $client start $event --stage 1 --continuous
@@ -70,12 +80,18 @@ The following command spends the first attempt after preflight and launches ACR.
 
 The equivalent CLI is `rally.cmd enter_online CHAMPIONSHIP_UUID --confirm`. Use the returned local event ID for `start`, `status`, `wait` and `sync`. A `pending` result needs a receipt. A failed launch following a successful reservation consumes the only attempt. The server window must remain open for a new finish.
 
+## Native verification on Steam build 26756580
+
+Two separate two-stage Gold Hill rallies completed in the Škoda Fabia RS Rally2. Both used one process, one initial service park and ACR's Next Stage button. The game displayed the intended clock and weather in each cockpit. The first run went from clear 08:05 to light rain 15:45 with 50% wetness. The second reversed those conditions. Both attempts were captured in each rally and the app refused a replay. A loading screen and stage intro still appear. One AI opponent appears in the local game standings.
+
+One total matched exactly. In the second event Splits was 1 ms above ACR's display. The saved elapsed time rounded to milliseconds agrees with telemetry. Single-precision addition followed by truncation reproduces the lower display value in this case. Confirm the scoring convention before comparing close finishes. No adjustments to official times were made. Different roads and longer rallies have simulated coverage only.
+
 ## Evidence and next steps
 
 - A two-stage Gold Hill test on one PC reached both service parks in the same ACR process, first with light rain at 15:45 and 50% wetness, then clear at 08:05 and 0%. Both times included penalties. The local ledger and isolated scoring test with a stand-in validator agreed on the total. No live server submission. The game still offers Restart.
 
 - The local API uses the app's existing loopback host, origin and session token checks. The driver sends only the event and stage number. The engine rechecks the frozen selection, then waits for Quick Drive's exact service park proof.
-- The first observed capture is bound to the reserved attempt. A unique new Free Practice result must match the stage, car and capture time. The stored official time already includes the penalty. Private rehearsal traces do not enter the public time upload workflow.
+- The first observed capture is bound to the reserved attempt. A unique new result from the selected game mode must match the stage, car and capture time. The stored official time already includes the penalty. Private rehearsal traces do not enter the public time upload workflow.
 - Starting conditions are checked at launch. In-game restarts, changed conditions after arrival, lost telemetry and incomplete saves remain live-test cases. This feature does not disable ACR's pause-menu restart.
 - Championship attempts are separate from the personal-best endpoint. The SQL and web handler here are proposals for the private service. Deployment and real route validation are still pending.
 - Before public use, verify on two PCs with matching packages. Check a slower second stage, a penalty, disconnection, duplicate submission, final standings and refusal of another attempt.

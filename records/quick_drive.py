@@ -25,10 +25,12 @@ class QuickDrive:
     def __init__(self, path):
         self.exe = Path(path)
 
-    def call(self, action, stage=None, previous=None):
+    def call(self, action, stage=None, previous=None, calendar=None):
         require(self.exe.is_absolute() and self.exe.name.lower() == "quick drive.exe"
                 and self.exe.is_file(), "launcher")
         args = [str(self.exe), "-Action", action]
+        if calendar is not None:
+            args += ["-Calendar", calendar]
         if previous is not None:
             require(re.fullmatch("[0-9a-f]{32}", previous), "mismatch")
             args += ["-RequestId", previous]
@@ -38,7 +40,7 @@ class QuickDrive:
                      "-Wetness", str(stage["wetness_percent"]), "-Snow", str(stage["snow_percent"])]
         try:
             run = subprocess.run(args, cwd=self.exe.parent, capture_output=True, check=True,
-                                 timeout=315 if action in ("Start", "RallyStart", "RallyNext") else 45, creationflags=0x08000000)
+                                 timeout=315 if action in ("Start", "RallyStart", "RallyNext", "Weekend") else 45, creationflags=0x08000000)
             result = json.loads(run.stdout.splitlines()[-1])
         except (OSError, IndexError, ValueError, subprocess.SubprocessError) as exc:
             raise PracticeError("launcher") from exc
@@ -61,8 +63,10 @@ class QuickDrive:
         return {"stages": stages, "cars": cars, "times": list(TIMES), "minimum": MINIMUM,
                 "adapter": data.get("adapter_ready") is True}
 
-    def preview(self, request, *, continuous=False):
+    def preview(self, request, *, continuous=False, weekend=False):
         result = self.call("Preview", request)
+        if weekend:
+            require(result.get("native_weekend") is True, "upgrade")
         if continuous:
             require(result.get("rally_continuation") is True, "upgrade")
         require(result.get("adapter_ready") is True, "adapter")
@@ -74,6 +78,21 @@ class QuickDrive:
         return {key: selection[key] for key in
                 ("stage", "stage_name", "car", "car_name", "time_of_day", "start_clock", "weather",
                  "wetness_percent", "snow_percent", "build", "world")}
+
+    def weekend(self, stages):
+        """One native offline calendar. Do not issue RallyNext for its second stage."""
+        first = stages[0]
+        calendar = ",".join("{stage}:{time_of_day}:{weather}:{wetness_percent}:{snow_percent}".format(**s)
+                            for s in stages)
+        result = self.call("Weekend", first, calendar=calendar)
+        proof = ("Service park confirmed {stage} {car} weekend {world} {time_of_day} {start_clock} "
+                 "{weather} wetness={wetness_percent}% snow={snow_percent}% calendar=").format(**first)
+        def row(s):
+            hour, minute = map(int, s["start_clock"].split(":"))
+            return "{stage}:{clock}:{weather}:{wetness_percent}:{snow_percent}".format(**s, clock=hour*60+minute)
+        require(result.get("state") == "park" and result.get("detail") == proof + ",".join(map(row, stages))
+                and re.fullmatch("[0-9a-f]{32}", result.get("id", "")), "mismatch")
+        return result["id"]
 
     def check_closed(self):
         # Match the same game processes as Quick Drive, before spending a start.

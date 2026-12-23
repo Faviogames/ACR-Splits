@@ -25,7 +25,7 @@ class FakeDrive:
             for stage in ("GoldHill", "ElHabal")],
             times=["morning", "evening"], minimum={"lightrain": 20})
 
-    def preview(self, stage, *, continuous=False):
+    def preview(self, stage, *, continuous=False, weekend=False):
         return dict(stage, build="2" if self.changed else "1", stage_name=stage["stage"],
                     car_name="Test car", world="Road", start_clock="08:05")
 
@@ -83,9 +83,9 @@ class PracticeTests(unittest.TestCase):
     def attempts(self):
         return self.rally.overview()["events"][0]["attempts"]
 
-    def immediate_finish(self, *args):
+    def immediate_finish(self, *args, **kwargs):
         with patch.object(threading.Thread, "start", threading.Thread.run):
-            self.finish(*args)
+            self.finish(*args, **kwargs)
 
     def test_continuation_only_after_verified_finish(self):
         self.rally.join(self.event)
@@ -96,6 +96,49 @@ class PracticeTests(unittest.TestCase):
         self.immediate_finish("ElHabal")
         self.assertEqual(self.rally.status(self.event)["state"], "complete")
         self.assertEqual(len(self.drive.launches), 2)
+
+    def native_event(self):
+        roads = ["ContourLidar8c25e502748dFullForward", "ContourLidar83d59aac2cc7FullForward"]
+        catalog = self.drive.catalog()
+        for item, road in zip(catalog["stages"], roads):
+            item["id"] = road
+        self.drive.catalog = lambda: catalog
+        self.drive.weekend = Mock(return_value="a"*32)
+        rows = [dict(self.plan["stages"][i%2], stage=road) for i, road in enumerate(roads + roads[:1])]
+        event = self.rally.command(dict(self.plan, stages=rows))["event"]
+        self.rally.join(event)
+        return event, roads
+
+    def test_native_calendar_one_launch_and_three_ordered_captures(self):
+        event, roads = self.native_event()
+        cmd = dict(op="weekend", event=event)
+        self.rally.command(cmd)
+        for index, road in enumerate(roads + roads[:1]):
+            self.immediate_finish(road, mode="DefaultRally")
+            status = self.rally.status(event)
+            self.assertEqual(status["total_ms"], (index+1)*7000)
+            self.assertTrue(status["weekend"])
+            self.assertIsNone(status["next_stage"])
+        self.assertEqual(status["state"], "complete")
+        self.assertEqual([a["park_confirmed"] for a in status["attempts"]], [True,False,False])
+        with self.assertRaises(PracticeError):
+            self.rally.command(cmd)
+        self.drive.weekend.assert_called_once_with(status["stages"])
+        self.assertFalse(self.drive.launches)
+
+    def test_native_rechecks_route_and_rejects_wrong_game_mode(self):
+        event, roads = self.native_event()
+        cmd = dict(op="weekend", event=event)
+        with self.assertRaises(PracticeError):
+            self.rally.command(dict(cmd, ss=2))
+        self.drive.changed = True
+        with self.assertRaisesRegex(PracticeError, "mismatch"):
+            self.rally.command(cmd)
+        self.drive.weekend.assert_not_called()
+        self.drive.changed = False
+        self.rally.command(cmd)
+        self.immediate_finish(roads[0], mode="DefaultFreePractice")
+        self.assertEqual(self.rally.status(event)["state"], "interrupted")
 
     def test_stale_park_spends_no_second_start(self):
         self.drive.at_park = lambda _: False

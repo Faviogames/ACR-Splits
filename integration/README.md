@@ -2,6 +2,17 @@
 
 La rama incluye un adaptador de ejemplo para el servidor y la web. El repositorio público contiene el cliente. Nadie ha desplegado esta propuesta en el servicio real desde aquí. Antes de activarla, comparar el contrato con el trabajo que ya exista en el servidor privado. Mantener las claves, los tokens, las trazas y los datos reales fuera del repositorio.
 
+## Rally Weekend nativo · siguiente decisión
+
+El cliente de ensayo ya puede lanzar un calendario completo desde **Rallies** sin iniciar sesión. Usa [esta versión del adaptador](https://github.com/generaljudas/acr-quick-drive/commit/dab0881c7f3fc01f198aa048985deef91b5d1a81). En dos pruebas reales con Gold Hill, **Siguiente tramo** cargó el segundo tramo sin pasar por el menú. ACR guardó los dos resultados como `DefaultRally`. La clasificación local del juego incluye un rival de IA. Solo el piloto real debe figurar en la web.
+
+**El protocolo v1 de abajo sigue usando Práctica libre.** ACR puede avanzar en el calendario nativo antes de que llegue un recibo de Internet. Para activar Rally Weekend en línea, propongo revisar juntos lo siguiente.
+
+- Reservar una única participación con el calendario completo bloqueado antes de lanzar. Vincular cada resultado al piloto, a esa participación y al número de tramo, incluso si se repite la carretera.
+- Guardar entregas pendientes de forma duradera, aceptar reenvíos sin duplicados y mantener los resultados en orden. Decidir qué hacer si el piloto pierde conexión, reinicia, abandona o se pasa la hora de cierre.
+- Confirmar la convención de tiempo. En una de las dos pruebas, redondear los milisegundos del guardado dio 1 ms más que la pantalla del juego. Mantener el mismo criterio en el cliente y en la web.
+- Completar un ensayo de dos PC y dos carreteras diferentes. Activar el modo en línea con una señal de versión propia solo tras validar las reglas.
+
 ## Preparar el ensayo
 
 1. Crear un campeonato privado con dos pilotos aprobados, incluido el organizador si va a correr. Usar el mismo coche. Ambos pilotos deben tener la misma versión de la etapa y de ACR. Las descargas e instalaciones se coordinan directamente entre los dos.
