@@ -332,5 +332,15 @@
     "country_code": "TR",
     "variant": "SS2",
     "source": "WRC to ACR"
+  },
+  {
+    "id": "ContourLidar83d59aac2cc7FullForward",
+    "slug": "mx_el_habal",
+    "name": "El Habal – La Noria",
+    "country": "México",
+    "country_code": "MX",
+    "variant": "Full",
+    "source": "generaljudas",
+    "source_url": "https://generaljudas.github.io/contour-track-painter/#el-habal"
   }
 ]

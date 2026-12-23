@@ -79,6 +79,15 @@ class ChileCatalogueTests(unittest.TestCase):
         self.assertEqual(result['result_status'],'unsupported_stage')
         self.assertEqual(items,[])
 
+    def test_el_habal_recovers_only_the_reviewed_variant(self):
+        result,items=self.recover('ContourLidar83d59aac2cc7FullForward')
+        self.assertEqual(items[0]['stage'],'El Habal – La Noria')
+        self.assertEqual(result['official_time_ms'],12000)
+        self.assertTrue(items[0]['can_publish'])
+        result,items=self.recover('ContourLidar83d59aac2cc7FullReverse')
+        self.assertEqual(result['result_status'],'unsupported_stage')
+        self.assertEqual(items,[])
+
     def test_unknown_stage_stays_unsupported(self):
         result,items=self.recover('SandoOtherFull')
         self.assertEqual(result['result_status'],'unsupported_stage')

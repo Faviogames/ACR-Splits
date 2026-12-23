@@ -156,7 +156,7 @@ internal sealed class RecordsWindow : Form
                 case "website":
                     var stage = message.TryGetProperty("stage", out var stageValue) ? stageValue.GetString() : null;
                     var website = "https://acrsplits.online";
-                    if (stage is not null && System.Text.RegularExpressions.Regex.IsMatch(stage, @"^Wrcg[A-Za-z0-9_]{1,90}$")) website += "/#/stage/" + stage;
+                    if (stage is not null && System.Text.RegularExpressions.Regex.IsMatch(stage, @"^(?:Wrcg[A-Za-z0-9_]{1,90}|ContourLidar83d59aac2cc7FullForward)$")) website += "/#/stage/" + stage;
                     Process.Start(new ProcessStartInfo(website) { UseShellExecute = true });
                     break;
                 case "compact":
