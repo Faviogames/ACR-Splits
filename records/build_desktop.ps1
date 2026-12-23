@@ -17,7 +17,7 @@ Expand-Archive $pythonZip (Join-Path $payload 'python') -Force
 @('python314.zip','.','..','import site') | Set-Content (Join-Path $payload 'python/python314._pth') -Encoding ascii
 $modules = Join-Path $payload 'records'
 New-Item -ItemType Directory -Path $modules -Force | Out-Null
-foreach ($name in @('__init__.py','app.py','capture.py','inspect_save.py','match_result.py','online.py')) { Copy-Item (Join-Path $recordsRoot $name) $modules -Force }
+foreach ($name in @('__init__.py','app.py','capture.py','inspect_save.py','match_result.py','online.py','practice.py','quick_drive.py')) { Copy-Item (Join-Path $recordsRoot $name) $modules -Force }
 Copy-Item (Join-Path $recordsRoot 'ui') $modules -Recurse -Force
 $catalog = Join-Path $recordsRoot 'stages.json'
 if (!(Test-Path $catalog)) { $catalog = Join-Path $recordsRoot 'website/public/data/stages.json' }

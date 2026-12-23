@@ -25,6 +25,7 @@ async function api(path, data) {
 function showView(view) {
   if(view!=='championships')closeRoom();
   currentView = view;
+  if (view === "practice") window.practiceUI?.open();
   if(view==='championships')loadChampionships();
   document.querySelectorAll(".view").forEach(node => node.classList.toggle("active", node.id === `view-${view}`));
   document.querySelectorAll(".nav-item").forEach(node => node.classList.toggle("active", node.dataset.view === view));
@@ -218,6 +219,7 @@ function render() {
   if (!state) return;
   if(AppI18n.language!==state.language)AppI18n.setLanguage(state.language);
   $("language-select").value=AppI18n.language;
+  window.practiceUI?.refresh(state);
   $('export-button').hidden=!EXPORT_ENABLED;
   const items = state.history;
   const selected = items.find(item=>item.id===selectedId) || items[0];

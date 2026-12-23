@@ -60,6 +60,7 @@ When you confirm an upload, your pilot name, stage, car and times can appear pub
 
 ## Contributing
 
+- [ACR Splits local rally practice · organizer and driver walkthrough](docs/rally-practice.md)
 - [Build and test the Windows client](docs/build.md)
 - [Design guidelines](docs/brand/README.md) and [illustrated UI review](docs/brand/ACR-LAPS-ONLINE.pdf)
 - [Christmas Rally coordination and test plan](CHRISTMAS-RALLY.md)
