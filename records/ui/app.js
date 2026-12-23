@@ -25,6 +25,7 @@ async function api(path, data) {
 function showView(view) {
   if(view!=='championships')closeRoom();
   currentView = view;
+  if (view === "practice") window.practiceUI?.open();
   if(view==='championships')loadChampionships();
   document.querySelectorAll(".view").forEach(node => node.classList.toggle("active", node.id === `view-${view}`));
   document.querySelectorAll(".nav-item").forEach(node => node.classList.toggle("active", node.dataset.view === view));
@@ -118,10 +119,14 @@ function enterRace(ev){
       const ss=i+1,open=result.status==='open',running=result.status==='running';
       next=running?end:open?start+30000:start;
       const explain=running?labels[result.local]||labels.running:
-        tr('Reloj a cero. Tienes 30 s para salir. Un reinicio queda registrado e invalida el tramo.','Wait at zero. Start within 30 s. Restarts are recorded and invalidate this stage.');
+        tr('Reloj a cero. Tienes 30 s para salir. Un reinicio detectado invalida el tramo.','Wait at zero. Start within 30 s. Detected restarts invalidate this stage.');
       hint.textContent=label+' · '+ev.car+' · '+explain;
       action.hidden=!(open||(running&&result.local==='saved'));
       action.textContent=open?tr('Tomar salida · 1 intento','Start · 1 attempt'):tr('Enviar al rally','Submit to rally');
+      if(open&&state?.practice){
+        action.hidden=true;
+        hint.textContent=tr('Usa la app estándar para tomar la salida de un tramo programado.','Use the standard app to start a scheduled stage.');
+      }
       action.onclick=()=>sync(open?'start':'finish',ss);
       retire.hidden=!running||result.local==='reset';
       retire.onclick=()=>{
@@ -303,6 +308,9 @@ async function loadChampionships(){
       const rules=document.createElement('p');
       rules.textContent=ev.rules;
       section.append(heading,line,rules);
+      if(state?.practice && ev.status==="approved" && ev.rally_protocol===1){
+        section.append(window.practiceUI.onlineButton(ev));
+      }
       if(!ev.closed&&(ev.manage||ev.status==='approved')){
         const enter=document.createElement('button');
         enter.className='secondary-button';
@@ -367,6 +375,7 @@ function render() {
   if (!state) return;
   if(AppI18n.language!==state.language)AppI18n.setLanguage(state.language);
   $("language-select").value=AppI18n.language;
+  window.practiceUI?.refresh(state);
   $('export-button').hidden=!EXPORT_ENABLED;
   const items = state.history;
   const selected = items.find(item=>item.id===selectedId) || items[0];

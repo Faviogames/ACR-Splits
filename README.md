@@ -41,7 +41,11 @@ Open **My times**, search by stage or car, and select a row to see its details i
 
 ![Private practice lobby with a shared countdown, three drivers and two ready confirmations](docs/screenshots/lobby.png)
 
-The countdown shows the scheduled event start. You still need to load the stage and start the game yourself. The public app supports registration and the practice lobby. Timed championship attempts and scoring are in development. Only authorized organizers can create events.
+The countdown shows the scheduled event start. You still need to load the stage and start the game yourself. Only authorized organizers can create events.
+
+For a **scheduled practice** in the standard app, open **Stages and times**. Load the specified stage and car in ACR, leave the game clock at zero and keep automatic capture on. Select **Start · 1 attempt** within 30 seconds of the scheduled start, then drive. Select **Submit to rally** before the deadline. The standings include game penalties.
+
+A detected restart consumes the attempt and marks the stage DNF. Returning to the lobby does not grant another start. Restart detection depends on telemetry and still needs an in-game trial. The separate Rally Weekend rehearsal uses its own reservation and scoring rules.
 
 ## Troubleshooting
 
@@ -60,6 +64,8 @@ When you confirm an upload, your pilot name, stage, car and times can appear pub
 
 ## Contributing
 
+- [ACR Splits rally practice · native Rally Weekend, continuous stages and website status](docs/rally-practice.md)
+- [Ensayo de campeonatos · propuesta para el servidor y la clasificación](integration/README.md)
 - [Build and test the Windows client](docs/build.md)
 - [Design guidelines](docs/brand/README.md) and [illustrated UI review](docs/brand/ACR-LAPS-ONLINE.pdf)
 - [Christmas Rally coordination and test plan](CHRISTMAS-RALLY.md)

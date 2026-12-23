@@ -6,12 +6,16 @@ import json
 import mimetypes
 import os
 import re
+import sqlite3
+import subprocess
 from pathlib import Path
 import sys
 import threading
 import time
 from urllib.parse import urlsplit, parse_qs
 
+from records import practice
+from records.quick_drive import PracticeError
 from records.capture import Recorder, SharedMemory
 from records.inspect_save import InvalidSave, inspect
 from records.match_result import match
@@ -69,10 +73,10 @@ class SaveWatch:
         self.path = path
         self.done = None
 
-    def poll(self):
+    def poll(self, settle_seconds=10):
         before = self.path.stat()
         signature = (before.st_mtime_ns, before.st_size, before.st_ino)
-        if signature == self.done or time.time() - before.st_mtime < 10:
+        if signature == self.done or time.time() - before.st_mtime < settle_seconds:
             return None
         data = read_shared_file(self.path)
         after = self.path.stat()
@@ -112,6 +116,8 @@ def history(catalog, capture_dirs, *, cleanup=False):
         for path in sorted(folder.rglob("*.json")):
             try:
                 attempt = read_json(path)
+                if attempt.get("practice_ticket"):
+                    continue  # Private runs never enter the public upload flow.
                 if attempt.get("official_time_ms") is None or not attempt.get("trace_file"):
                     continue
                 game_id = attempt.get("stage_game_id") or attempt.get("save_evidence", {}).get("stage_game_id", "")
@@ -190,6 +196,7 @@ class Engine:
                 continue
         self.monitor = monitor
         self.thread = None
+        self.practice = practice.configured(self)
 
     def start(self):
         if self.monitor:
@@ -263,7 +270,10 @@ class Engine:
 
     def poll_save(self):
         try:
-            report = self.watch.poll()
+            # In Rally Weekend the game can load the next stage before the normal
+            # ten-second wait. Still require an unchanged file and a complete, new save result.
+            active = self.recorder.active
+            report = self.watch.poll(1) if active and active.get("native_weekend") else self.watch.poll()
         except FileNotFoundError:
             self.error = "Todavía no encontramos un guardado de ACR."
             return
@@ -301,6 +311,11 @@ class Engine:
                 result = match(baseline, self.report, attempt)
             except ValueError:
                 continue
+            if attempt.get("practice_ticket"):
+                if self.practice and self.practice.finish(result):
+                    write_json(path, result)
+                    self.practice.saved(result["practice_ticket"])
+                continue
             if result["stage_game_id"].casefold() not in self.catalog:
                 attempt.update(result_status="unsupported_stage", stage_game_id=result["stage_game_id"])
                 write_json(path, attempt)
@@ -335,6 +350,8 @@ class Engine:
                         self.race_ticket = None
                         if time.monotonic() < deadline and self.online.status().get("id") == key["pilot"]:
                             self.recorder.active["rally"] = key
+                    if self.practice:
+                        self.practice.bind(self.recorder.active)
                     self.recorder.checkpoint()
             elif self.recorder.active:
                 self.recorder.close("capture_paused")
@@ -388,6 +405,7 @@ class Engine:
             else:
                 status = "ready" if self.live is not None else "game_closed"
             return {"app": "ACR MOD RECORDS", "version": "0.8.17", "status": status,
+                    "practice": self.practice is not None,
                     "connected": self.live is not None, "auto_capture": bool(self.settings["auto_capture"]),
                     "language": self.settings["language"],
                     "error": self.error, "live": None if self.live is None else {
@@ -434,6 +452,8 @@ class Engine:
                 payload["ss"] = ss
             with self.lock:
                 if op == "start":
+                    if self.practice is not None:
+                        raise ValueError("practice_client")
                     if (not self.settings["auto_capture"] or not self.report or self.error
                             or not self.live or self.live.get("clock_ms") != 0 or self.recorder.active):
                         raise ValueError("grid")
@@ -479,7 +499,8 @@ class Engine:
                 raise ValueError("La pasada no tiene una captura completa publicable.")
             path = None
             for candidate in (self.data / "captures").glob("*.json"):
-                if read_json(candidate).get("save_evidence", {}).get("result_id") == result_id:
+                capture = read_json(candidate)
+                if not capture.get("practice_ticket") and capture.get("save_evidence", {}).get("result_id") == result_id:
                     path = candidate
                     break
             if path is None:
@@ -617,7 +638,8 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as error:
                     return self.send(502, {"error": str(error)})
             return self.send(404, {"error": "Ruta inexistente"})
-        files = {"/": "index.html", "/app.css": "app.css", "/app.js": "app.js", "/i18n.js": "i18n.js",
+        files = {"/practice.js": "practice.js", "/practice.css": "practice.css",
+                 "/": "index.html", "/app.css": "app.css", "/app.js": "app.js", "/i18n.js": "i18n.js",
                  "/assets/hero.png": "assets/hero.png", "/assets/logo.svg": "assets/logo.svg", "/assets/laps-online-logo-v2.png": "assets/laps-online-logo-v2.png"}
         if re.fullmatch(r"/flags/[a-z]{2}\.svg", path):
             files[path] = path[1:]
@@ -635,7 +657,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, {"error": "Origen no permitido"})
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 2048:
+            if not 0 < size <= (8192 if urlsplit(self.path).path == "/api/practice" else 2048):
                 return self.send(413, {"error": "Solicitud demasiado grande"})
             body = json.loads(self.rfile.read(size))
             if not isinstance(body, dict):
@@ -653,6 +675,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(400, {"error": str(error)})
             except (OSError, KeyError, TypeError, IndexError):
                 return self.send(400, {"error": "offline"})
+        if path == "/api/practice" and self.server.engine.practice:
+            try:
+                return self.send(200, self.server.engine.practice.command(body))
+            except PracticeError as error:
+                return self.send(400, {"error": str(error)})
+            except (ValueError, OSError, KeyError, TypeError, sqlite3.Error, subprocess.SubprocessError):
+                return self.send(400, {"error": "invalid"})
         if path == "/api/lobby":
             try:
                 return self.send(200, self.server.engine.online.lobby(body))

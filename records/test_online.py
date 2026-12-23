@@ -32,7 +32,7 @@ def main():
         else:
             raise AssertionError('Callback ajeno aceptado')
         client.save({'access_token':'fixture-a','refresh_token':'fixture-r','expires_in':3600,
-                     'provider_token':'must-not-be-stored','user':{'identities':[{'provider':'discord'}],
+                     'provider_token':'must-not-be-stored','user':{'id':'driver-a','identities':[{'provider':'discord'}],
                      'user_metadata':{'preferred_username':'Piloto prueba'}}})
         assert 'provider_token' not in client.session
         assert Online(Path(directory)).status()['name'] == 'Piloto prueba'
@@ -70,6 +70,27 @@ def main():
                 except ValueError:
                     continue
                 raise AssertionError('Invalid lobby operation accepted')
+        finally:
+            online_module.request_json = previous_request
+        enabled = False
+        def score_request(url, data=None, headers=None):
+            if data is None:
+                assert url == online_module.SITE + '/api/championships?ready=1' and not headers
+                return {'ready': True, 'rally_protocol': 1 if enabled else None}
+            assert enabled and url == online_module.SITE + '/api/championships'
+            assert headers == {'Authorization': 'Bearer fixture-a'}
+            assert data == {'op':'rally','event':event,'action':'route','version':1}
+            return {'event':event}
+        try:
+            online_module.request_json = score_request
+            assert client.scoring() == {'ready':True, 'scoring':False}
+            for enabled, who in [(False, 'driver-a'), (True, 'driver-b')]:
+                try:
+                    client.rally('discord-' + who, event, 'route')
+                except ValueError:
+                    continue
+                raise AssertionError('Missing scoring protocol or wrong account accepted')
+            assert client.rally('discord-driver-a', event, 'route')['event'] == event
         finally:
             online_module.request_json = previous_request
         client.logout()

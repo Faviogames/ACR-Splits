@@ -49,6 +49,14 @@ class TestStages(unittest.TestCase):
         data = self.e.race(dict(self.body, op=op, capture={"fake": True}, pilot="wrong"))
         return data["board"][0]["legs"][0]
 
+    def test_native_client_does_not_consume_timed_start(self):
+        self.e.tick(sample(0), 0)
+        self.e.practice = object()
+        with self.assertRaisesRegex(ValueError, "practice_client"):
+            self.act("start")
+        self.assertEqual(self.calls, [])
+        self.assertIsNone(self.e.race_ticket)
+
     def test_reset_never_rearms(self):
         with self.assertRaisesRegex(ValueError, "grid"):
             self.act("start")
