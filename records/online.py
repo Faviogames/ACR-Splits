@@ -189,10 +189,39 @@ class Online:
         if not isinstance(response, dict) or not isinstance(response.get("events"), list):
             raise ValueError("No se pudieron consultar las inscripciones.")
         # The desktop view only needs the signed-in pilot's summary.
-        keys = ("id", "title", "starts_at", "status", "car", "rules", "manage", "closed")
+        keys = ("id", "title", "starts_at", "status", "car", "rules", "manage", "closed", "rally_protocol")
         return {"organizer": response.get("organizer") is True,
                 "events": [{key: event.get(key) for key in keys}
                            for event in response["events"] if isinstance(event, dict)]}
+
+    def scoring(self):
+        data = request_json(SITE + "/api/championships?ready=1")
+        return {"ready": data.get("ready") is True,
+                "scoring": data.get("ready") is True and type(data.get("rally_protocol")) is int
+                and data["rally_protocol"] == 1}
+
+    def weekend(self, pilot, event, action, **fields):
+        """Private native rehearsals use the signed-in driver's Supabase session."""
+        with self.lock:
+            token = self.access_token()
+            account = self.status()
+            if not account.get("name_chosen") or not account.get("id") or pilot != "discord-" + account["id"]:
+                raise ValueError("login")
+            key = self.config()
+        payload = dict(fields, event=event, action=action, version=2)
+        return request_json(SUPABASE + "/rest/v1/rpc/acr_weekend_v2", {"payload": payload},
+                            {"apikey": key, "Authorization": "Bearer " + token})
+
+    def rally(self, pilot, event, action, **fields):
+        if not self.scoring()["scoring"]:
+            raise ValueError("scoring_unavailable")
+        with self.lock:
+            token = self.access_token()
+            account = self.status()
+            if not account.get("name_chosen") or not account.get("id") or pilot != "discord-" + account["id"]:
+                raise ValueError("login")
+        payload = dict(fields, event=event, op="rally", action=action, version=1)
+        return request_json(SITE + "/api/championships", payload, {"Authorization": "Bearer " + token})
 
     def lobby(self, body):
         event, op = body.get("event"), body.get("op")

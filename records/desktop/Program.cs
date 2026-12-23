@@ -8,14 +8,37 @@ using Microsoft.Web.WebView2.WinForms;
 
 internal static class Program
 {
+    internal static string WindowTitle = "ACR LAPS ONLINE";
+
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         if (StartupUpdate.RedirectToCurrent()) return;
+        // Only the separate rehearsal build has this local configuration file.
+        var config = Path.Combine(AppContext.BaseDirectory, "practice-launcher.txt");
+        if (StartupUpdate.InstallRoot() is null && File.Exists(config))
+        {
+            var role = args switch
+            {
+                [] => "organizer",
+                ["--driver"] => "driver",
+                ["--discord"] => "discord",
+                _ => null
+            };
+            if (role == null) return;
+            WindowTitle = "ACR Splits · Rally practice";
+            Environment.SetEnvironmentVariable("ACR_QUICK_DRIVE", File.ReadAllText(config).Trim());
+            Environment.SetEnvironmentVariable("ACR_SPLITS_PRACTICE", role);
+            Environment.SetEnvironmentVariable("ACR_RECORDS_DATA", Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ACRSplits", "RallyPractice"));
+        }
         using var mutex = new Mutex(true, @"Local\ACR_MOD_RECORDS_DESKTOP", out var first);
         if (!first)
         {
-            var window = FindWindow(null, "ACR LAPS ONLINE");
+            var window = FindWindow(null, WindowTitle);
+            if (window == IntPtr.Zero)
+                MessageBox.Show("Close the other ACR Splits window first.", WindowTitle);
             if (window != IntPtr.Zero) { ShowWindow(window, 9); SetForegroundWindow(window); }
             return;
         }
@@ -50,7 +73,7 @@ internal sealed class RecordsWindow : Form
             if (settings.RootElement.TryGetProperty("language", out var saved) && saved.ValueKind == JsonValueKind.String && saved.GetString() == "es") language = "es";
         }
         catch (Exception error) when (error is IOException or JsonException) { }
-        Text = "ACR LAPS ONLINE";
+        Text = Program.WindowTitle;
         BackColor = Color.FromArgb(21, 21, 22);
         ClientSize = regularSize;
         MinimumSize = new Size(940, 720);

@@ -5,6 +5,7 @@
   <meta name="color-scheme" content="dark"><title>ACR LAPS ONLINE</title>
   <link rel="icon" href="/assets/laps-online-logo-v2.png" type="image/png"><link rel="stylesheet" href="/app.css">
   <script src="/i18n.js" defer></script><script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/practice.css"><script src="/practice.js" defer></script>
 </head>
 <body>
 <svg class="icon-library" aria-hidden="true"><defs>
@@ -27,6 +28,7 @@
       <button class="nav-item active" data-view="session"><svg><use href="#i-flag"/></svg>Sesión<span class="nav-dot"></span></button>
       <button class="nav-item" data-view="history"><svg><use href="#i-clock"/></svg>Mis tiempos<span class="count" id="history-count">0</span></button>
       <button class="nav-item" data-view="championships"><svg><use href="#i-flag"/></svg>Campeonatos</button>
+      <button id="practice-nav" hidden class="nav-item" data-view="practice"><svg><use href="#i-trophy"/></svg><span>Rallies</span></button>
     </nav>
     <div class="sidebar-bottom"><span class="build">VERSIÓN · 0.8.16</span></div>
   </aside>
@@ -49,6 +51,7 @@
         <section class="history-panel"><div class="panel-heading"><h2><span class="slashes" aria-hidden="true">//</span>MIS ÚLTIMAS PASADAS</h2><button class="small-link" data-view="history">Ver todas <span>↗</span></button></div><div id="recent-history"></div></section>
       </div>
     </section>
+    <section id="view-practice" class="view interior-view" aria-label="Rallies"></section>
     <section id="view-championships" class="view interior-view" aria-label="Campeonatos">
       <div class="page-intro"><div class="eyebrow">INSCRIPCIONES PRIVADAS</div><h1>Campeonatos</h1>
         <p>Abre el enlace de invitación en la web y usa la misma cuenta de Discord.</p>
