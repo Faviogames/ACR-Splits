@@ -189,7 +189,7 @@ class Online:
         if not isinstance(response, dict) or not isinstance(response.get("events"), list):
             raise ValueError("No se pudieron consultar las inscripciones.")
         # The desktop view only needs the signed-in pilot's summary.
-        keys = ("id", "title", "starts_at", "status", "car", "rules", "manage", "closed")
+        keys = ("id", "title", "starts_at", "status", "car", "rules", "manage", "closed", "schedule")
         return {"organizer": response.get("organizer") is True,
                 "events": [{key: event.get(key) for key in keys}
                            for event in response["events"] if isinstance(event, dict)]}

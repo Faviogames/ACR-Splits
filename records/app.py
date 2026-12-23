@@ -172,6 +172,8 @@ class Engine:
             self.settings.update(read_json(data / "settings.json"))
         if self.settings["language"] not in ("en", "es"):
             self.settings["language"] = "en"
+        self.race_lock = threading.Lock()
+        self.race_ticket = None
         self.recorder = Recorder(data / "captures", "pendiente_de_identificar")
         self.watch = SaveWatch()
         self.report = None
@@ -250,6 +252,11 @@ class Engine:
                 self.recorder.feed(sample, now)
                 if self.recorder.active and self.recorder.path != previous_path:
                     self.recorder.active["baseline_report_file"] = self.report_path.name
+                    if self.race_ticket:
+                        key, deadline = self.race_ticket
+                        self.race_ticket = None
+                        if time.monotonic() < deadline and self.online.status().get("id") == key["pilot"]:
+                            self.recorder.active["rally"] = key
                     self.recorder.checkpoint()
             elif self.recorder.active:
                 self.recorder.close("capture_paused")
@@ -302,13 +309,89 @@ class Engine:
                 status = "waiting_result" if self.recorder.candidate else "recording"
             else:
                 status = "ready" if self.live is not None else "game_closed"
-            return {"app": "ACR MOD RECORDS", "version": "0.8.14", "status": status,
+            return {"app": "ACR MOD RECORDS", "version": "0.8.15", "status": status,
                     "connected": self.live is not None, "auto_capture": bool(self.settings["auto_capture"]),
                     "language": self.settings["language"],
                     "error": self.error, "live": None if self.live is None else {
                         key: self.live[key] for key in ("clock_ms", "car", "track_label", "speed_kmh", "player")},
                     "start_observed": active.get("start_observed") if active else None,
                     "history": list(self.items), "online_available": True, "account": self.online.status()}
+
+    def race_capture(self, key):
+        # Only the very first recorder file after confirmation carries this key.
+        for path in (self.data / "captures").glob("*.json"):
+            try:
+                item = read_json(path)
+            except (ValueError, OSError):
+                continue
+            if item.get("rally") == key:
+                if item.get("capture_status") == "recording":
+                    return "recording" if self.recorder.active and self.recorder.path == path else "lost", None
+                if (item.get("start_observed") and item.get("save_evidence", {}).get("result_id")
+                        and item.get("closed_reason") != "clock_reset"):
+                    return "saved", path
+                if item.get("closed_reason") == "clock_reset":
+                    return "reset", None
+                return "unverified", None
+        if self.race_ticket and self.race_ticket[0] == key and time.monotonic() < self.race_ticket[1]:
+            return "armed", None
+        return "lost", None
+
+    def race(self, body):
+        # Never hold the telemetry lock while contacting the service.
+        event, op, ss = body.get("event"), body.get("op"), body.get("ss")
+        if (op not in ("race", "start", "finish", "retire") or not isinstance(event, str)
+                or not re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", event)
+                or (op != "race" and (type(ss) is not int or not 1 <= ss <= 24))):
+            raise ValueError("invalid")
+        with self.race_lock:
+            with self.online.lock:
+                pilot = self.online.status().get("id")
+                if not pilot:
+                    raise ValueError("session")
+                token = self.online.access_token()
+            key = {"event": event, "pilot": pilot, "ss": ss}
+            payload = {"op": op, "event": event}
+            if op != "race":
+                payload["ss"] = ss
+            with self.lock:
+                if op == "start":
+                    if (not self.settings["auto_capture"] or not self.report or self.error
+                            or not self.live or self.live.get("clock_ms") != 0 or self.recorder.active):
+                        raise ValueError("grid")
+                    if self.race_ticket and time.monotonic() < self.race_ticket[1]:
+                        raise ValueError("busy")
+                    previous = getattr(self.recorder, 'path', None)
+                elif op == "finish":
+                    status, path = self.race_capture(key)
+                    if status != "saved":
+                        raise ValueError("incomplete")
+                    payload["capture"] = publication_payload(path)
+            sent = time.monotonic()
+            data = request_json(SITE + "/api/championships", payload, {"Authorization": "Bearer " + token})
+            if not isinstance(data, dict) or not isinstance(data.get("board"), list):
+                raise ValueError("offline")
+            with self.lock:
+                if self.online.status().get("id") != pilot:
+                    raise ValueError("session")
+                if op == "start":
+                    if (getattr(self.recorder, 'path', None) != previous or self.recorder.active or not self.live
+                            or self.live.get("clock_ms") != 0 or not self.settings["auto_capture"]):
+                        raise ValueError("missed")
+                    leg = data["schedule"][ss - 1]
+                    remaining = (datetime.fromisoformat(leg["start"]) -
+                                 datetime.fromisoformat(data["server_now"])).total_seconds() + 30
+                    self.race_ticket = (key, sent + remaining)
+                if op == "retire" and self.race_ticket and self.race_ticket[0] == key:
+                    self.race_ticket = None
+                for leg in data["schedule"]:
+                    leg["name"] = self.catalog.get(leg["stage"].casefold(), {}).get("name", leg["stage"])
+                for driver in data["board"]:
+                    if driver["self"]:
+                        for number, result in enumerate(driver["legs"], 1):
+                            if result["status"] == "running":
+                                result["local"] = self.race_capture(dict(key, ss=number))[0]
+            return data
 
     def publish(self, result_id):
         with self.lock:
@@ -483,6 +566,13 @@ class Handler(BaseHTTPRequestHandler):
         if token != self.server.token:
             return self.send(403, {"error": "Sesión no autorizada"})
         path = urlsplit(self.path).path
+        if path == "/api/race":
+            try:
+                return self.send(200, self.server.engine.race(body))
+            except ValueError as error:
+                return self.send(400, {"error": str(error)})
+            except (OSError, KeyError, TypeError, IndexError):
+                return self.send(400, {"error": "offline"})
         if path == "/api/lobby":
             try:
                 return self.send(200, self.server.engine.online.lobby(body))

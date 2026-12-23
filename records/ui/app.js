@@ -45,6 +45,142 @@ function closeRoom(){
     api('/api/lobby',{op:'leave',event:room.id}).catch(()=>{});
   }
 }
+function enterRace(ev){
+  closeRoom();
+  const room=activeRoom={id:ev.id};
+  const panel=document.createElement('section');
+  panel.className='rally-room';
+  $('rally-list').replaceChildren(panel);
+  const tr=(es,en)=>AppI18n.language==='es'?es:en;
+  const labels={
+    grid:tr('Activa la captura y espera en la salida del juego con el reloj a cero.','Enable capture and wait at the start with the game clock at zero.'),
+    busy:tr('Hay otra salida activa.','Another start is active.'),
+    early:tr('Aún no se ha abierto la salida o el tiempo no coincide.','Start not yet open or timing mismatch.'),
+    used:tr('Intento ya utilizado.','Attempt already used.'),
+    mismatch:tr('El tramo o coche no coincide con tu inscripción.','Stage or car does not match your entry.'),
+    route:tr('No se pudo validar la ruta.','Route validation failed.'),
+    closed:tr('Fuera de plazo.','Time limit expired.'),
+    incomplete:tr('Falta el resultado oficial del juego.','Waiting for the official game result.'),
+    duplicate:tr('Esta pasada ya se ha usado.','This run was already used.'),
+    missed:tr('La captura cambió durante la salida. Intento consumido.','Capture changed at the start. Attempt consumed.'),
+    armed:tr('¡Adelante! Cuenta la primera pasada.','Go! Only your first run counts.'),
+    recording:tr('Capturando el tramo…','Recording stage…'),
+    saved:tr('Resultado guardado. Envía antes del cierre.','Saved. Submit before the deadline.'),
+    reset:tr('Reinicio detectado. No queda otro intento.','Restart detected. No attempts left.'),
+    lost:tr('Intento reservado sin captura disponible.','Attempt reserved without an available capture.'),
+    unverified:tr('Esperando un resultado válido del juego.','Waiting for a valid game result.'),
+    running:tr('En tramo','Running'),waiting:tr('En espera','Waiting'),open:tr('Salida abierta','Start open'),
+    dns:'DNS',dnf:'DNF'
+  };
+  function add(tag,content,style){
+    const node=document.createElement(tag);
+    node.textContent=content;
+    if(style)node.className=style;
+    panel.append(node);
+    return node;
+  }
+  add('h2',ev.title);
+  const clock=add('div',t('Conectando…'),'room-clock');
+  clock.setAttribute('role','timer');
+  const hint=add('div','','room-hint');
+  const message=add('div','','race-error');
+  message.setAttribute('role','status');
+  const action=add('button','','primary-button'),retire=add('button',tr('Abandonar TC','Retire from stage'),'secondary-button');
+  const back=add('button',tr('Volver','Back'),'secondary-button');
+  back.onclick=loadChampionships;
+  const rows=add('div','');
+  let busy=false;
+  action.hidden=retire.hidden=true;
+  const prefix=tr('TC','SS');
+  function draw(data,offset){
+    const me=data.board.find(p=>p.self);
+    let next=Infinity;
+    rows.replaceChildren();
+    action.hidden=retire.hidden=true;
+    hint.textContent=tr('Consulta la clasificación en la web.','See standings on the website.');
+    clock.textContent=tr('Tramos','Stages');
+    data.schedule.forEach((leg,i)=>{
+      const start=Date.parse(leg.start),end=start+leg.seconds*1000;
+      const result=me?.legs[i];
+      const row=document.createElement('div'),detail=document.createElement('strong');
+      row.className='room-pilot';
+      const label=prefix+(i+1)+' · '+leg.name;
+      row.append(label+' · '+new Date(start).toLocaleString(AppI18n.language));
+      detail.textContent=result?.status==='finished'?formatTime(result.raw+result.penalty):labels[result?.status]||'';
+      if(result?.status==='finished')detail.className='ready';
+      row.append(detail);rows.append(row);
+      if(!result||next!==Infinity||!['waiting','open','running'].includes(result.status))return;
+      const ss=i+1,open=result.status==='open',running=result.status==='running';
+      next=running?end:open?start+30000:start;
+      const explain=running?labels[result.local]||labels.running:
+        tr('Reloj del juego a cero. Tienes 30 s para tomar la salida y un solo intento.','Wait at zero on the game clock. You have 30 s to start and one attempt.');
+      hint.textContent=label+' · '+ev.car+' · '+explain;
+      action.hidden=!(open||(running&&result.local==='saved'));
+      action.textContent=open?tr('Tomar salida · 1 intento','Start · 1 attempt'):tr('Enviar al rally','Submit to rally');
+      action.onclick=()=>sync(open?'start':'finish',ss);
+      retire.hidden=!running;
+      retire.onclick=()=>{
+        if(window.confirm(tr('¿Abandonar este tramo sin posibilidad de repetirlo?','Retire from this stage with no retry?')))sync('retire',ss);
+      };
+      const title=running?tr('Cierre en','Deadline in'):open?tr('Salida abierta','Start open'):t('Salida en');
+      function tick(){
+        const seconds=Math.max(0,Math.ceil((next-offset-performance.now())/1000));
+        const value=title+' '+[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+        if(clock.textContent!==value)clock.textContent=value;
+        if(!seconds){
+          action.disabled=retire.disabled=true;
+          clearInterval(room.tick);
+          if(!busy)sync();
+        }
+      }
+      room.tick=setInterval(tick,250);
+      tick();
+    });
+    const last=data.schedule.at(-1);
+    const final=Date.parse(data.server_now)>=Date.parse(last.start)+last.seconds*1000;
+    if(me?.total_ms!=null){
+      clock.textContent='#'+me.rank+' · '+formatTime(me.total_ms)+' · '+me.points+' pts';
+      hint.textContent=final?tr('Clasificación final','Final standings'):tr('Clasificación provisional','Provisional standings');
+    }
+    if(final)return null;
+    return next;
+  }
+  async function sync(op='race',ss){
+    if(busy||activeRoom!==room)return;
+    busy=true;
+    clearTimeout(room.poll);
+    action.disabled=retire.disabled=true;
+    const sent=performance.now();
+    let delay=4000;
+    try{
+      const data=await api('/api/race',{op,event:ev.id,ss});
+      if(activeRoom!==room)return;
+      const now=performance.now(),offset=Date.parse(data.server_now)-(sent+now)/2;
+      if(!Number.isFinite(offset)||now-sent>15000)throw Error();
+      clearInterval(room.tick);
+      if(op!=='race'||message.dataset.network)message.textContent='';
+      delete message.dataset.network;
+      action.disabled=retire.disabled=false;
+      const next=draw(data,offset);
+      if(next===null){delay=null;return;}
+      delay=Number.isFinite(next)?Math.min(8000,Math.max(300,next-offset-now+100)):15000;
+      if(!action.hidden||!retire.hidden)delay=Math.min(delay,3000);
+    }catch(error){
+      if(activeRoom!==room)return;
+      clearInterval(room.tick);
+      message.textContent=labels[error.message]||t('Sin conexión. Reintentando…');
+      if(!labels[error.message])message.dataset.network='1';
+      delay=op==='race'?4000:500;
+      clock.textContent='—';
+      hint.textContent='';
+      action.hidden=retire.hidden=true;
+    }finally{
+      busy=false;
+      if(activeRoom===room&&delay!==null)room.poll=setTimeout(sync,delay);
+    }
+  }
+  sync();
+}
 function enterRoom(ev){
   closeRoom();
   const room=activeRoom={id:ev.id,driver:ev.status==='approved',account:state.account.id};
@@ -70,6 +206,7 @@ function enterRoom(ev){
   list.replaceChildren(panel);
   function finish(){
     room.closed=true;
+    if(ev.schedule?.length)return enterRace(ev);
     clearTimeout(room.poll);clearInterval(room.tick);
     clock.textContent=t('Hora de salida alcanzada');
     hint.textContent=t('La sala de prueba no inicia el juego ni consume intentos.');
@@ -167,6 +304,13 @@ async function loadChampionships(){
         enter.textContent=t('Entrar en sala');
         enter.onclick=()=>enterRoom(ev);
         section.append(enter);
+      }
+      if(ev.schedule?.length&&(ev.manage||ev.status==='approved')){
+        const stages=document.createElement('button');
+        stages.className='primary-button';
+        stages.textContent=AppI18n.language==='es'?'Tramos y tiempos':'Stages and times';
+        stages.onclick=()=>enterRace(ev);
+        section.append(stages);
       }
       list.append(section);
     }

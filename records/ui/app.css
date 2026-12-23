@@ -308,6 +308,8 @@ button:disabled { color: var(--muted); background: var(--raised); }
 .rally-room button { margin: 0 10px 8px 0; }
 .rally-room button[hidden] { display: none; }
 .room-clock { font: bold 32px var(--display); font-variant-numeric: tabular-nums; margin: 8px 0 16px; }
+.race-error { color: var(--amber); margin-bottom: 12px; }
+#rally-list .page-intro button { margin: 0 10px 6px 0; }
 .room-hint { color: var(--secondary); margin: 8px 0 16px; }
 .room-pilot { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .room-pilot strong { flex: none; color: var(--muted); }
