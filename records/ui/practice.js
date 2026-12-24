@@ -302,11 +302,11 @@ window.practiceUI = (() => {
                              "Cronometraje nativo no disponible. Revisa el servidor y tu sesión de Discord.");
     }
   }
-  async function standings(id) {
+  async function standings(id,ev) {
     const {content}=resultsDialog(tx("Provisional standings","Clasificación provisional"));
     content.textContent=tx("Loading…","Cargando…");
     try {
-      const data=await request("standings",{event:id});
+      const data=await (ev ? request("invitation",{code:ev.code}) : request("standings",{event:id}));
       content.textContent=data.standings.length ? "" : tx("No finishers yet.","Aún no hay llegadas.");
       for(const driver of data.standings){
         const row=node("div","pr-actions");
@@ -406,7 +406,8 @@ window.practiceUI = (() => {
           nativeBox?.close();
           selected=result.event;
           dialog.close();
-          showView("practice");
+          if(installed) open(selected);
+          else showView("practice");
         } catch (error) {
           dialog.append(problem);
           if(ev.version===3){
@@ -447,7 +448,14 @@ window.practiceUI = (() => {
       } catch { failure("server"); }
     },"secondary-button");
   }
-  function driver(data) {
+  const directory=rallyDirectory({
+    root, tx, request, node, button, picker, field, stageName, label, resultsDialog, onlineButton,
+    select:id=>open(id), home:joined=>open("",joined),
+    leaderboard:ev=>standings(null,ev)
+  });
+  function driver(data,joined) {
+    if(installed && !selected) return directory.render(data,joined);
+
     const event = data.events.find(e=>e.id===selected)||data.events[0];
     const role = organizer ? tx("Organizer","Organizador") : tx("Driver","Piloto");
     const identity = data.local ? tx("Local pilot","Piloto local") : "Discord";
@@ -458,13 +466,13 @@ window.practiceUI = (() => {
         ? tx("One attempt per stage. Times and route samples go to ACR Splits.","Un intento por tramo. Tiempos y muestras de ruta se envían a ACR Splits.")
         : !event && !data.local ? tx("Invitations","Invitaciones")
         : tx("One attempt per stage. Results stay on this PC.","Un intento por tramo. Los resultados se guardan en este PC.")),!!event?.championship||(!event&&!data.local));
-    if(installed){
-      top.append(button(tx("Rally website","Web de rallies"),()=>window.chrome?.webview?.postMessage({action:"weekends"}),"secondary-button"));
-    }
-    if(!data.local) top.append(button(tx("Online rallies","Rallies en línea"),nativeList,"secondary-button"));
+    if(installed) {
+      top.querySelector(".eyebrow").replaceChildren(button(tx("← All rallies","← Todos los rallies"),()=>open(),"text-button"));
+      top.querySelector(".page-intro p").textContent=tx("One start · Provisional results","Una salida · Resultados provisionales");
+    } else if(!data.local) top.append(button(tx("Online rallies","Rallies en línea"),nativeList,"secondary-button"));
     if(event?.native_online){
-      top.append(button(tx("Standings","Clasificación"),()=>standings(event.id),"secondary-button"));
-      root.append(node("p","pr-caption",tx(
+      top.append(button(tx("Leaderboard","Clasificación"),()=>standings(event.id),"secondary-button"));
+      if(!installed) root.append(node("p","pr-caption",tx(
         "ACR shows an AI crew in the game. Open Standings here to compare registered drivers.",
         "ACR muestra una tripulación de IA en el juego. Abre Clasificación aquí para comparar a los pilotos inscritos.")));
     }
@@ -473,7 +481,7 @@ window.practiceUI = (() => {
     if (organizer && !data.local && event && !event.championship && event.stages.length>1)
       top.append(button(tx("Publish calendar","Publicar calendario"),()=>publishCalendar(event),"secondary-button"));
     if (organizer) top.append(button(tx("New rally","Nuevo rally"),create,event?"secondary-button":"primary-button"));
-    if(!data.local && !event?.attempts.some(a=>["launching","ready","driving"].includes(a.state))){
+    if(!installed && !data.local && !event?.attempts.some(a=>["launching","ready","driving"].includes(a.state))){
       const entries=node("div","pr-card");
       entries.id="upcoming-rallies";
       entries.hidden=true;
@@ -489,7 +497,7 @@ window.practiceUI = (() => {
       return;
     }
     selected = event.id;
-    if (data.events.length>1) root.append(field(tx("Rally","Rally"),picker(data.events.map((e,i)=>({
+    if (!installed && data.events.length>1) root.append(field(tx("Rally","Rally"),picker(data.events.map((e,i)=>({
       id:e.id,name:"#"+(data.events.length-i)+" · "+e.title})),selected,id=>{selected=id;driver(data);})));
     const done = event.attempts.filter(a=>a.state==="finished");
     const active = event.attempts[done.length];
@@ -644,7 +652,7 @@ window.practiceUI = (() => {
     if(action) actions.append(action);
     root.append(actions);
   }
-  async function update(force=false) {
+  async function update(force=false,joined) {
     const n = serial;
     try {
       const data = await request("overview");
@@ -658,22 +666,23 @@ window.practiceUI = (() => {
           const old = previous.find(p => p.id===e.id);
           return !old || (e.joined && !old.joined) || e.attempts.length>old.attempts.length;
         });
-        if (changed) selected = changed.id;
+        if (changed && !installed) selected = changed.id;
       }
-      if (force || snapshot!==key) driver(data);
+      if (installed && selected && !data.events.some(e=>e.id===selected)) selected="";
+      if (force || snapshot!==key) driver(data,joined);
       snapshot = key;
     } catch(e) {if (n===serial) failure(e.message);}
   }
-  async function open() {
+  async function open(id="",joined) {
     if (busy) return;
+    if(installed) selected=id;
     const n = ++serial;
     session=championshipAccount();
     organizer = false;
     snapshot = "";
     editing = false;
     if(installed && (!state?.account?.signed_in || !state.account.name_chosen)){
-      const top=heading(tx("My rallies","Mis rallies"),tx("Use the same Discord account as on the website.","Usa la misma cuenta de Discord que en la web."),true);
-      top.append(button(state?.account?.signed_in?tx("Choose pilot name","Elegir nombre"):tx("Sign in with Discord","Entrar con Discord"),accountAction));
+      directory.render({events:[]});
       return;
     }
     heading("Rallies",tx("Checking access…","Comprobando acceso…"));
@@ -682,11 +691,15 @@ window.practiceUI = (() => {
       const access = await request("permissions").catch(()=>({organizer:false}));
       if(n!==serial)return;
       organizer = access.organizer;
-      await update(true);
+      await update(true,joined);
     } catch(e) {if(n===serial)failure(e.message);}
   }
   setInterval(()=>{if(currentView==="practice" && !editing && !busy && snapshot)update();},2000);
   setInterval(()=>{
+    if(installed && !selected && currentView==="practice" && !busy && !document.hidden &&
+       !document.querySelector("dialog[open]") && !root.contains(document.activeElement)) {
+      directory.render(snapshot ? JSON.parse(snapshot) : {events:[]});
+    }
     const box=$("upcoming-rallies");
     if(box && snapshot && currentView==="practice" && !editing && !busy && !document.hidden)
       upcoming(box,JSON.parse(snapshot));
@@ -702,8 +715,10 @@ window.practiceUI = (() => {
       session = key;
       showView("practice");
     } else if (key!==session && currentView==="practice" && !busy) {
+      const samePilot=JSON.parse(session)[0]===state.account?.id;
+      for(const dialog of document.querySelectorAll("dialog[open]:not(#name-dialog)"))dialog.close();
       session = key;
-      open();
+      open(samePilot?selected:"");
     }
   }
   return {open,refresh:sync,onlineButton};

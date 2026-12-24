@@ -58,3 +58,54 @@
 .pr-checklist > strong { display: block; margin-top: 8px; color: var(--secondary); }
 .pr-ok { color: var(--green); }
 #upcoming-rallies .pr-actions { flex-wrap: wrap; }
+
+/* The calendar and invitation share a single action hierarchy. */
+#view-practice { padding-block: 26px; }
+.rally-banner {
+  padding: 30px 42% 30px 32px;
+  color: var(--ink);
+  background: var(--signal) url("/assets/brand/course.svg") right center / 49% auto no-repeat;
+  border-radius: 16px;
+}
+.rally-banner b, .entry-meta b {
+  font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .12em;
+}
+.rally-banner h1 {
+  font-stretch: 88%; font-size: clamp(52px, 5vw, 76px);
+  font-weight: 900; letter-spacing: -.05em; margin: 8px 0;
+}
+.rally-banner p { margin: 0; line-height: 1.4; font-weight: 550; }
+.directory-bar, .grid-entry, .entry-meta, .entry-controls {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+}
+.directory-bar, .grid-entry { justify-content: space-between; }
+.directory-bar { margin: 24px 0 14px; }
+.directory-bar h2, .grid-entry h2 { font-size: 23px; font-weight: 750; letter-spacing: -.025em; margin: 0; }
+.directory-bar button { min-height: 40px; padding: 8px 16px; }
+.directory { display: grid; gap: 12px; margin-bottom: 16px; }
+.grid-entry {
+  border: 1px solid var(--rule); padding: 24px;
+  background: var(--sheet); border-radius: 16px;
+}
+.entry-body { flex: 1 1 320px; min-width: 0; }
+.entry-body h2 { margin: 8px 0; font-size: 26px; }
+.entry-meta { color: var(--ash); font-size: 14px; }
+.entry-meta b, .pr-top .text-button { color: var(--signal); }
+.entry-controls { gap: 8px; }
+.entry-controls button { padding-inline: 16px; }
+.entry-dialog { max-width: 540px; }
+.entry-dialog h2, dialog h2 { margin-top: 0; }
+.entry-dialog .pr-field select { font-size: 16px; min-height: 48px; }
+.entry-rules { display: flex; align-items: start; gap: 12px; font-size: 15px; line-height: 1.45; margin: 18px 0 6px; }
+.entry-rules input { height: 20px; width: 20px; flex: none; margin: 2px 0 0; }
+.entry-notes { white-space: pre-wrap; }
+.entry-dialog .pr-error:empty { margin: 0; }
+.roadbook { margin-bottom: 18px; }
+.roadbook summary { cursor: pointer; color: var(--signal); margin-bottom: 12px; }
+.roadbook p { margin: 4px 0; }
+.pr-top .page-intro p { margin: 0; }
+.pr-top .text-button { padding: 6px 0; font-size: 15px; }
+@media(max-width: 1120px) {
+  .grid-entry { padding: 18px; }
+  .rally-banner { padding: 22px 46% 22px 22px; }
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 200" fill="none">
+  <defs>
+    <path id="road" d="M21 225 95 151C111 135 95 114 124 106L197 86C237 75 180 53 210 34C245 12 265 88 299 82L358 70C389 64 394 97 367 109L282 146C253 158 279 198 314 177L509 40"/>
+    <pattern id="flag" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 0H8V8H0ZM8 8H16V16H8Z" fill="#101416"/></pattern>
+  </defs>
+  <g stroke="#101416" stroke-linejoin="round">
+    <g opacity=".12">
+      <use href="#road" y="-66"/><use href="#road" y="-55"/><use href="#road" y="-44"/>
+      <use href="#road" y="-33"/><use href="#road" y="-22"/><use href="#road" y="-11"/>
+      <use href="#road" y="11"/><use href="#road" y="22"/><use href="#road" y="33"/>
+      <use href="#road" y="44"/><use href="#road" y="55"/><use href="#road" y="66"/>
+    </g>
+    <use href="#road" stroke-width="6"/>
+    <g fill="#ffda16" stroke-width="5"><circle cx="124" cy="106" r="8"/><circle cx="299" cy="82" r="8"/><circle cx="314" cy="177" r="8"/></g>
+  </g>
+  <path fill="url(#flag)" d="M368 0H480V32H368Z"/>
+</svg>

@@ -1,0 +1,80 @@
+// Run with Playwright and Edge. Only fictional responses and local UI files are used.
+const {chromium}=require("playwright");
+const assert=require("node:assert/strict");
+const fs=require("node:fs"), path=require("node:path");
+
+(async()=>{
+  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge"});
+  try {
+    const page=await browser.newPage({viewport:{width:1240,height:820}});
+    const errors=[];
+    page.setDefaultTimeout(4500);
+    page.on("pageerror",e=>errors.push(e.message));
+    const account={signed_in:true,name_chosen:true,name:"Cam Vega",id:"fixture"};
+    const now=Date.now(), date=h=>new Date(now+h*3600000).toISOString();
+    const base={title:"Sierra del Sol",id:"1",code:"code",stage_count:2,distance_m:15480,
+      starts_at:date(-4),closes_at:date(26),capacity:32,taken:18};
+    const events=[base,{...base,id:"2",code:"two",title:"Forest Run • Wales",approval:true,stage_count:4,
+      starts_at:date(48),closes_at:date(72),distance_m:38600,taken:9}];
+    const stages=["El Habal","Pánuco"].map((stage_name,i)=>({stage_name,stage:"stage"+i,weather:"clear",
+      car_name:"Hyundai i20 N Rally2",start_clock:"08:05",wetness_percent:0,snow_percent:0}));
+    const event={title:base.title,id:"local",championship:base.id,opens:base.starts_at,closes:base.closes_at,
+      stages,attempts:[],native_online:true,joined:true};
+    const state={language:"en",history:[],status:"game_closed",auto_capture:true,practice:true,installed_rallies:true,account};
+    const local=[], calls=[];
+    function practice(body){
+      calls.push(body.op);
+      switch(body.op){
+        case "permissions":return {launcher:true};
+        case "overview":return {events:local};
+        case "directory":return {events};
+        case "invitation":return {event:base.id,stages,closes:base.closes_at,cars:{
+          Skoda:{category:"Rally2",name:"Škoda Fabia RS Rally2"},Hyundai:{category:"Rally2",name:stages[0].car_name}}};
+        case "register":
+          assert.deepEqual(body,{op:"register",account:"fixture",code:"code",car:"Hyundai",accepted:true});
+          Object.assign(base,{status:"approved",car:stages[0].car_name});
+          return {registered:true};
+        case "check_invitation":return {adapter:true,ready:true,car_ready:true,car:base.car,build:"26756580",
+          roads:stages.map(s=>({installed:true,id:s.stage,name:s.stage_name}))};
+        case "enter_invitation":local.push(event);return {event:event.id};
+        default:throw Error(body.op);
+      }
+    }
+    await page.route("**/*",async route=>{
+      const req=route.request(), url=new URL(req.url());
+      assert.equal(url.hostname,"127.0.0.1");
+      const file=url.pathname;
+      if(!file.startsWith("/api/"))return route.fulfill({path:path.join(__dirname,"../records/ui",file==="/"?"/index.html":file)});
+      const body=req.postDataJSON();
+      if(file==="/api/language")state.language=body.language;
+      const json=file==="/api/state"?state:file==="/api/practice"?practice(body):file==="/api/account"?account:{};
+      return route.fulfill({json});
+    });
+    const button=name=>page.getByRole("button",{name,exact:true}).first();
+    async function snap(name) {
+      await page.evaluate(()=>document.fonts.ready);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(process.env.SCREENSHOTS)await page.screenshot({path:path.join(process.env.SCREENSHOTS,name+".png"),fullPage:true});
+    }
+    await page.goto("http://127.0.0.1:4321/");
+    await button("Choose car").waitFor();
+    await snap("calendar");
+    await page.setViewportSize({width:940,height:720});
+    await page.selectOption("#language-select","es");
+    await button("Elegir coche").waitFor();
+    await snap("calendario");
+    await page.selectOption("#language-select","en");
+    await button("Choose car").click();
+    await page.locator("dialog select").selectOption("Hyundai");
+    assert(await button("Join rally").isDisabled());
+    await page.locator(".entry-rules input").check();
+    await snap("entry");
+    await button("Join rally").click();
+    await button("Open rally details").click();
+    assert(!calls.includes("weekend"));
+    await page.locator(".pr-summary").waitFor();
+    await snap("start");
+    assert.deepEqual(errors,[]);
+    console.log("PASS: bilingual calendar, registration and preparation");
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

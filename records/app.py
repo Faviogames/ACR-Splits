@@ -658,10 +658,10 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as error:
                     return self.send(502, {"error": str(error)})
             return self.send(404, {"error": "Ruta inexistente"})
-        files = {"/practice.js": "practice.js", "/practice.css": "practice.css",
+        files = {"/rallies.js": "rallies.js", "/practice.js": "practice.js", "/practice.css": "practice.css",
                  "/": "index.html", "/app.css": "app.css", "/app.js": "app.js", "/i18n.js": "i18n.js",
                  "/assets/hero.png": "assets/hero.png"}
-        for name in ("tokens.css", "logo.svg", "mark.svg", "archivo.woff2"):
+        for name in ("tokens.css", "logo.svg", "mark.svg", "course.svg", "archivo.woff2"):
             files["/assets/brand/" + name] = "assets/brand/" + name
         if re.fullmatch(r"/flags/[a-z]{2}\.svg", path):
             files[path] = path[1:]
