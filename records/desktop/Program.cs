@@ -157,6 +157,67 @@ internal sealed class RecordsWindow : Form
         }
     }
 
+    private bool settingUp;
+    private async Task SetupRally()
+    {
+        if (settingUp) return;
+        settingUp = true;
+        var status = "failed";
+        try
+        {
+            var plan = await RallyCommand("Plan");
+            var path = plan.GetProperty("path").GetString();
+            var id = plan.GetProperty("id").GetString()!;
+            string review;
+            if (plan.GetProperty("kind").GetString() == "install")
+            {
+                var files = plan.GetProperty("files").EnumerateArray().Select(file => file.GetString());
+                review = T("Install the included rally add-on? The unsigned UE4SS runtime loads with ACR. No original game files will be replaced.",
+                           "¿Instalar el complemento de rally incluido? UE4SS no tiene firma digital y se carga al abrir ACR. Se conservan los archivos originales del juego.")
+                    + "\n\n" + path + "\n" + string.Join("\n", files);
+            }
+            else
+            {
+                review = T("Update the rally session script?", "¿Actualizar el script de rally?") + "\n\n" + path
+                    + "\n\n" + T("Backup", "Copia de seguridad") + "\n" + plan.GetProperty("backup").GetString();
+            }
+            if (IsDisposed) return;
+            if (MessageBox.Show(this, review + "\n\nPlan " + id, Text, MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            {
+                status = "cancelled";
+                return;
+            }
+            if ((await RallyCommand("Apply", id)).GetProperty("ready").GetBoolean()) status = "ready";
+        }
+        catch (Exception error) when (error is IOException or InvalidOperationException or JsonException
+            or System.ComponentModel.Win32Exception or OperationCanceledException or UnauthorizedAccessException)
+        { status = "failed"; }
+        finally
+        {
+            settingUp = false;
+            if (!IsDisposed) browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { action = "rallySetup", status }));
+        }
+    }
+
+    // No executable, paths or approval tokens are accepted from the WebView.
+    private static async Task<JsonElement> RallyCommand(string action, string? approval = null)
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "rally");
+        var info = new ProcessStartInfo(Path.Combine(folder, "RallyHost.exe"))
+        {
+            WorkingDirectory = folder, UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8,
+            ArgumentList = { "-Action", action }
+        };
+        if (approval != null) { info.ArgumentList.Add("-Approval"); info.ArgumentList.Add(approval); }
+        using var process = Process.Start(info) ?? throw new InvalidOperationException();
+        var output = process.StandardOutput.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        if (process.ExitCode != 0) throw new InvalidOperationException();
+        return JsonSerializer.Deserialize<JsonElement>(await output);
+    }
+
     private async void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
         if (!args.Source.StartsWith(origin + "/", StringComparison.Ordinal)) return;
@@ -178,20 +239,8 @@ internal sealed class RecordsWindow : Form
                 case "weekends":
                     Process.Start(new ProcessStartInfo("https://acrsplits.online/#/weekends") { UseShellExecute = true });
                     break;
-                case "chooseQuickDrive":
-                    // Never accept a path from the page or an invitation.
-                    using (var picker = new OpenFileDialog {
-                        Title = T("Select your trusted Quick Drive.exe", "Selecciona tu Quick Drive.exe de confianza"),
-                        Filter = "Quick Drive|Quick Drive.exe", CheckFileExists = true, RestoreDirectory = true
-                    })
-                    {
-                        if (picker.ShowDialog(this) != DialogResult.OK) break;
-                        var path = Path.GetFullPath(picker.FileName);
-                        if (path.StartsWith(@"\\") || !Path.GetFileName(path).Equals("Quick Drive.exe", StringComparison.OrdinalIgnoreCase))
-                            throw new InvalidOperationException(T("Select a local Quick Drive.exe.", "Selecciona un Quick Drive.exe local."));
-                        await File.WriteAllTextAsync(Path.Combine(data, "quick-drive.txt"), path);
-                        browser.CoreWebView2.PostWebMessageAsJson("{\"action\":\"launcherSelected\"}");
-                    }
+                case "setupRally":
+                    await SetupRally();
                     break;
                 case "championships":
                     Process.Start(new ProcessStartInfo("https://acrsplits.online/#/championships") { UseShellExecute = true });

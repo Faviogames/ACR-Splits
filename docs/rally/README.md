@@ -1,19 +1,23 @@
-# Private Rally Weekends
+# Rally Weekends
 
-The standard Windows installer includes Rallies from 0.8.18. Online entries require the matching invitation service, the registered Contour stages and Quick Drive with native Rally Weekend support. The [separate rehearsal build](../rally-practice.md) retains local editing and older native calendars. Scheduled stages remain available from Championships in the standard client.
-
-**Availability** — Until the site operator enables the invitation service, the new list may report a connection error. Keep using Championships for existing events. An invitation cannot enable the service.
+Install [ACR-Splits-Setup.exe](https://github.com/Faviogames/ACR-Splits/releases/latest/download/ACR-Splits-Setup.exe) on Windows. ACR LAPS ONLINE 0.8.19 includes the launcher and rally add-on. You need Steam, Assetto Corsa Rally build 26756580 and the listed Contour stages. No separate Quick Drive download is needed.
 
 ## Driver workflow
 
-1. Open the private invitation, choose an eligible car and enter. Wait for approval if required.
+1. Open [Rallies](https://acrsplits.online/#/weekends) or a rally link, choose an eligible car and enter. Wait for approval if required.
 2. Sign in on the PC with the same account. Open **Rallies**. New approved entries appear automatically. **Online rallies** refreshes the full list.
-3. On first use, choose **Locate Quick Drive** and select the trusted local Quick Drive.exe from the Rally Weekend build. Keep its extracted folder intact. Use **Change Quick Drive** if you move the folder. Choose **Prepare rally**. The app checks the Quick Drive add-on, selected car, installed stages and calendar against Quick Drive Preview. Install missing content separately with ACR closed, then choose **Check again**. Ask the organizer for any private test stage.
-4. Accept the entry. Review the stage clocks, conditions and deadline. Reopen the online entry if you changed cars. Preparation and cancelling the confirmation do not reserve a start.
+3. Choose **Prepare rally**. If prompted, close ACR and choose **Set up rally add-on** or **Update rally add-on**. Review the files before approving. The included unsigned UE4SS runtime loads with ACR. A compatible installation is reused. Setup refuses to overwrite unrecognized files. Install missing stages separately and choose **Check again**.
+4. Choose **Open rally details**. Review the stage clocks, conditions and deadline. Reopen the online entry if you changed cars. Preparation and cancelling the confirmation do not reserve a start.
 5. Start Steam, close ACR, enable capture and confirm **Use my start** when ready. A reservation can consume the sole attempt even if ACR fails to launch. Use **Next Stage** in the game through the finish. Restarting or retiring ends the attempt.
 6. Keep the recorder running. Verify each accepted stage before the deadline. A pending time stays on this PC and retries in order. **Retry submission** reuses the saved time. Provisional standings include game penalties and class positions.
 
-[Checks EN](check-en.png) · [Checks ES](check-es.png) · [Ready EN](ready-en.png) · [Ready ES](ready-es.png)
+ACR generates an AI crew in its own results. Compare registered drivers under **Standings** in ACR LAPS ONLINE.
+
+## Building the launcher
+
+Run `records/build_desktop.ps1` with Git, Windows PowerShell 5.1, the .NET Framework 4 compiler and the standard desktop build prerequisites. The build reads [the pinned Quick Drive source](https://github.com/generaljudas/acr-quick-drive/tree/dab0881c7f3fc01f198aa048985deef91b5d1a81) and checks the UE4SS archive against its SHA-256. For an offline build, point `ACR_RALLY_SOURCE` at a Git checkout containing that commit and `ACR_RALLY_RUNTIME` at the original archive. Neither variable is used by the installed client. The release includes the upstream MIT license and credits. Only the existing [developer rehearsal](../rally-practice.md) uses the separate Quick Drive UI.
+
+Run `./records/rally/test_host.ps1 -Bundle records/dist/payload/rally` in PowerShell 7. The fixture uses a temporary game tree, simulated Steam and a simulated service park. It never launches the game.
 
 Checks compare local catalog identifiers, the ACR build, names and resolved conditions. They cannot prove package integrity. The app never downloads or runs a file from an invitation. The service receives the registered selection, result identifiers, stage times, penalties and any retirement. Scoring remains provisional.
 
