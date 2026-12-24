@@ -64,7 +64,7 @@ When you confirm an upload, your pilot name, stage, car and times can appear pub
 
 ## Contributing
 
-- [Private Rally Weekends · preparation, timing and local rehearsal](docs/rally/README.md)
+- [Rally Weekends · built-in launch, preparation and timing](docs/rally/README.md)
 - [ACR Splits rally practice · native Rally Weekend, continuous stages and website status](docs/rally-practice.md)
 - [Ensayo de campeonatos · propuesta para el servidor y la clasificación](integration/README.md)
 - [Build and test the Windows client](docs/build.md)

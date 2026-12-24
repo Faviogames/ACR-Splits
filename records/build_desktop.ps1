@@ -1,7 +1,7 @@
 param([string]$InnoCompiler = $env:INNO_SETUP_ISCC)
 $ErrorActionPreference = 'Stop'
 $recordsRoot = $PSScriptRoot
-$version = '0.8.18'
+$version = '0.8.19'
 $dist = Join-Path $recordsRoot 'dist'
 $payload = Join-Path $dist ('payload-build-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dist,$payload -Force | Out-Null
@@ -11,6 +11,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Desktop build failed' }
 $applicationFiles = @(Get-ChildItem -LiteralPath $payload -File -Filter '*.exe')
 if ($applicationFiles.Count -ne 1 -or $applicationFiles[0].Name -ne 'ACR LAPS ONLINE.exe' -or
     (Get-ChildItem -LiteralPath $payload -File -Filter 'ACR MOD RECORDS.*')) { throw 'Unexpected application payload layout' }
+& (Join-Path $recordsRoot 'rally/build.ps1') -Destination (Join-Path $payload 'rally')
 $pythonZip = Join-Path $recordsRoot 'build-tools/python-3.14.0-embed-amd64.zip'
 if (!(Test-Path $pythonZip)) { throw 'Download official Python 3.14.0 Windows embeddable x64 archive to build-tools first' }
 Expand-Archive $pythonZip (Join-Path $payload 'python') -Force

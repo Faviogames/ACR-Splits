@@ -11,13 +11,13 @@ from datetime import datetime, timezone
 import uuid
 
 from records.online import publication_payload
-from records.quick_drive import PracticeError, QuickDrive, require
+from records.quick_drive import PracticeError, QuickDrive, RallyLauncher, require
 
 
 def configured(engine):
     mode = os.environ.get("ACR_SPLITS_PRACTICE")
     if mode == "installed":
-        return Practice(engine, mode, QuickDrive(""))
+        return Practice(engine, mode, RallyLauncher())
     if mode in ("organizer", "driver", "discord"):
         return Practice(engine, mode, QuickDrive(os.environ.get("ACR_QUICK_DRIVE", "")))
     return None
@@ -57,17 +57,6 @@ class Practice:
             """)
             # A restart cannot grant a fresh launch or attach a later drive.
             db.execute("UPDATE starts SET state='interrupted' WHERE state IN ('launching','ready')")
-
-    def load_launcher(self):
-        """Only the native file picker can save a launcher location."""
-        try:
-            path = Path((self.engine.data / "quick-drive.txt").read_text("utf-8-sig").strip())
-            valid = (path.is_absolute() and not str(path).startswith("\\\\")
-                     and path.name.casefold() == "quick drive.exe" and path.is_file())
-        except (OSError, ValueError):
-            valid = False
-        self.launcher = QuickDrive(path if valid else "")
-        return valid
 
     def active_start(self):
         with self.transaction() as db:
@@ -205,7 +194,8 @@ class Practice:
         roads = {s["stage"]: s["stage_name"] for s in stages}
         car = stages[0]["car"]
         report = dict(car=stages[0]["car_name"], car_ready=car in {c["id"] for c in installed["cars"]},
-                      adapter=installed["adapter"], build=stages[0]["build"], ready=False,
+                      adapter=installed["adapter"], setup=installed.get("setup"),
+                      build=stages[0]["build"], ready=False,
                       roads=[dict(id=k, name=v, installed=k in ids) for k, v in roads.items()])
         if report["adapter"] and report["car_ready"] and roads.keys() <= ids:
             keys = ("stage", "time_of_day", "weather", "wetness_percent", "snow_percent")
@@ -624,7 +614,7 @@ class Practice:
             require(op in ("permissions", "overview", "invited_events", "check_invitation", "enter_invitation",
                            "weekend", "standings", "sync", "retire", "status", "live"), "forbidden")
             if op == "permissions":
-                return {"organizer": False, "launcher": self.load_launcher()}
+                return {"organizer": False, "launcher": self.launcher.exe.is_file()}
             if op == "weekend":
                 with self.engine.race_lock:
                     scheduled = self.engine.race_ticket

@@ -1,4 +1,4 @@
-"""Fixed local Free Practice requests for a rehearsal. Never installs content."""
+"""Local rally preview and launch. The installed client always uses its bundled host."""
 import json
 import os
 import re
@@ -22,11 +22,12 @@ def require(ok, key="invalid"):
 
 
 class QuickDrive:
+    executable = "quick drive.exe"
     def __init__(self, path):
         self.exe = Path(path)
 
     def call(self, action, stage=None, previous=None, calendar=None):
-        require(self.exe.is_absolute() and self.exe.name.lower() == "quick drive.exe"
+        require(self.exe.is_absolute() and self.exe.name.lower() == self.executable
                 and self.exe.is_file(), "launcher")
         args = [str(self.exe), "-Action", action]
         if calendar is not None:
@@ -49,6 +50,8 @@ class QuickDrive:
 
     def catalog(self, *, allow_empty=False):
         data = self.call("Catalog")
+        if data.get("setup") in ("game", "build"):
+            raise PracticeError(data["setup"])
         stages = []
         for row in data["stages"]:
             if not re.fullmatch(r"ContourLidar[a-fA-F0-9]+FullForward", row["Id"]):
@@ -61,7 +64,7 @@ class QuickDrive:
         cars = [{"id": c["Id"], "name": c["Name"]} for c in data["cars"]
                 if re.fullmatch(r"[a-zA-Z0-9_]+", c["Id"])]
         return {"stages": stages, "cars": cars, "times": list(TIMES), "minimum": MINIMUM,
-                "adapter": data.get("adapter_ready") is True}
+                "setup": data.get("setup"), "adapter": data.get("adapter_ready") is True}
 
     def preview(self, request, *, continuous=False, weekend=False):
         result = self.call("Preview", request)
@@ -121,3 +124,11 @@ class QuickDrive:
         require(result.get("state") == "park" and result.get("detail") == proof
                 and re.fullmatch("[0-9a-f]{32}", result.get("id", "")), "mismatch")
         return result["id"]
+
+
+class RallyLauncher(QuickDrive):
+    """Private to this version. No user config, environment or invitation paths."""
+    executable = "rallyhost.exe"
+
+    def __init__(self):
+        super().__init__(Path(__file__).resolve().parents[1] / "rally" / "RallyHost.exe")

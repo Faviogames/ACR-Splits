@@ -62,7 +62,7 @@ class PracticeTests(unittest.TestCase):
         (self.data/"save-reports").mkdir()
         self.baseline()
 
-    def test_installed_rallies_use_native_selection_and_preserve_scheduled_mode(self):
+    def test_installed_rallies_ignore_external_paths_and_preserve_scheduled_mode(self):
         with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, ACR_SPLITS_PRACTICE="installed"):
             engine = Engine(Path(folder), monitor=False)
             client = engine.practice
@@ -72,14 +72,14 @@ class PracticeTests(unittest.TestCase):
                 client.command(dict(op="overview"))
             with self.assertRaisesRegex(PracticeError, "forbidden"):
                 client.command(self.plan)
-            selector = Path(folder) / "quick-drive.txt"
-            selector.write_text(str(Path(folder) / "untrusted.exe"), encoding="utf8")
-            self.assertFalse(client.load_launcher())
             launcher = Path(folder) / "Quick Drive.exe"
             launcher.touch()
-            selector.write_text(str(launcher), encoding="utf8")
-            self.assertTrue(client.command(dict(op="permissions"))["launcher"])
-            self.assertEqual(client.launcher.exe, launcher)
+            (Path(folder) / "quick-drive.txt").write_text(str(launcher), encoding="utf8")
+            with patch.dict(os.environ, ACR_QUICK_DRIVE=str(launcher)):
+                self.assertFalse(client.command(dict(op="permissions"))["launcher"])
+                self.assertEqual(client.launcher.exe, Path(__file__).resolve().parents[1] / "rally/RallyHost.exe")
+                with self.assertRaisesRegex(PracticeError, "launcher"):
+                    client.launcher.catalog()
             self.assertFalse(client.active_start())
             engine.race_ticket = ({}, float("inf"))
             with self.assertRaisesRegex(PracticeError, "busy"):
