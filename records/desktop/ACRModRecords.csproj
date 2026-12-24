@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>ACR LAPS ONLINE</AssemblyName>
-    <Version>0.8.21</Version>
+    <Version>0.8.22</Version>
     <Product>ACR Splits</Product>
     <Title>ACR Splits</Title>
     <Description>ACR Splits — community rallies and timing</Description>
