@@ -67,6 +67,38 @@ class Practice:
             return bool(db.execute("""SELECT 1 FROM invitations JOIN linked USING(rally)
                                        WHERE championship=? AND pilot=?""", (event, pilot)).fetchone())
 
+    def directory(self, op, body):
+        """Browse as a guest. Only an explicit signed-in registration can write."""
+        online = self.engine.online
+        account = online.status()
+        pilot = self.pilot() if account.get("name_chosen") else None
+        action = {"directory": "list", "invitation": "detail", "register": "enter"}[op]
+        fields = {}
+        if action != "list":
+            code = body["code"]
+            require(isinstance(code, str) and str(uuid.UUID(code)) == code)
+            fields["code"] = code
+        if action == "enter":
+            require(pilot and pilot == "discord-" + str(body["account"]), "login")
+            require(body["accepted"] is True)
+            require(isinstance(body["car"], str) and re.fullmatch(r"[a-zA-Z0-9_]{1,80}", body["car"]))
+            fields.update(car=body["car"], accepted=True)
+        try:
+            data = (online.weekend(pilot, None, action, version=3, **fields) if pilot
+                    else online.public_weekend(action, **fields))
+        except (ValueError, OSError):
+            raise PracticeError("server") from None
+        require(not pilot or pilot == self.pilot(), "login")
+        require(isinstance(data, dict), "server")
+        if action == "list":
+            require(data.get("version") == 3 and isinstance(data.get("events"), list), "server")
+            return {"events": data["events"]}
+        if action == "detail":
+            require(isinstance(data.get("cars"), dict) and isinstance(data.get("stages"), list), "server")
+            return {k: data.get(k) for k in ("event", "title", "opens", "closes", "cars", "stages",
+                                            "mine", "taken", "capacity", "approval", "notes", "standings")}
+        return {"registered": True}
+
     def invited_events(self):
         pilot = self.pilot()
         data = self.remote(pilot, None, "list", native=3)
@@ -604,14 +636,15 @@ class Practice:
 
     def command(self, body):
         op = body.get("op")
-        fields = {"invited_events": set(), "check_invitation": {"event"}, "enter_invitation": {"event"}, "publish_native": {"event", "championship"}, "native_events": set(), "enter_native": {"event"}, "standings": {"event"},
+        fields = {"directory": set(), "invitation": {"code"}, "register": {"code", "account", "car", "accepted"},
+                  "invited_events": set(), "check_invitation": {"event"}, "enter_invitation": {"event"}, "publish_native": {"event", "championship"}, "native_events": set(), "enter_native": {"event"}, "standings": {"event"},
                   "weekend": {"event"}, "website": set(), "enter_online": {"event"}, "sync": {"event"},
                   "overview": set(), "permissions": set(), "catalog": set(), "live": set(),
                   "create": {"title", "car", "stages"}, "join": {"event"}, "start": {"event", "ss"},
                   "start_auto": {"event", "ss"}, "retire": {"event", "ss"}, "preview": {"title", "car", "stages"}, "status": {"event"}}
         require(op in fields and set(body) == fields[op] | {"op"})
         if self.mode == "installed":
-            require(op in ("permissions", "overview", "invited_events", "check_invitation", "enter_invitation",
+            require(op in ("directory", "invitation", "register", "permissions", "overview", "invited_events", "check_invitation", "enter_invitation",
                            "weekend", "standings", "sync", "retire", "status", "live"), "forbidden")
             if op == "permissions":
                 return {"organizer": False, "launcher": self.launcher.exe.is_file()}
@@ -620,6 +653,8 @@ class Practice:
                     scheduled = self.engine.race_ticket
                     require(not scheduled or time.monotonic() >= scheduled[1], "busy")
                     return self.start(body["event"], 1, weekend=True)
+        if op in ("directory", "invitation", "register"):
+            return self.directory(op, body)
         if op == "invited_events":
             return self.invited_events()
         if op == "check_invitation":
