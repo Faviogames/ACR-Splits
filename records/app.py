@@ -206,7 +206,7 @@ class Engine:
 
     def track_restart(self, path, item):
         # The closed capture is the durable queue, including after a crash or logout.
-        if (item.get("closed_reason") == "clock_reset" and item.get("rally")
+        if (item.get("closed_reason") == "clock_reset" and (item.get("rally") or item.get("weekend_v3"))
                 and "restart_to_ms" in item and item.get("restart_state") not in ("reported", "resolved")
                 and item.get("official_time_ms") is None):
             self.restart_paths[path] = time.monotonic() + 5
@@ -230,6 +230,13 @@ class Engine:
                             continue
                         item["restart_state"] = "queued"
                         write_json(path, item)
+                    if item.get("weekend_v3"):
+                        if self.practice:
+                            self.practice.mark_restart(item["practice_ticket"])
+                            item["restart_state"] = "resolved"
+                            write_json(path, item)
+                            self.restart_paths.pop(path, None)
+                        continue
                     key = item["rally"]
                     payload = {"op": "restart", "event": key["event"], "ss": key["ss"],
                                "from_ms": item["raw_time_ms"], "to_ms": item["restart_to_ms"],
@@ -257,13 +264,22 @@ class Engine:
             except FileNotFoundError:
                 with self.lock:
                     self.restart_paths.pop(path, None)
-            except (OSError, ValueError, KeyError, TypeError):
+            except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
                 with self.lock:
                     self.restart_paths[path] = time.monotonic() + 15
 
     def restart_worker(self):
+        next_retry = 0
         while not self.stop.wait(2):
             self.sync_restarts()
+            if self.practice:
+                try:
+                    if time.monotonic() >= next_retry:
+                        next_retry = time.monotonic() + 15
+                        self.practice.sync_incidents()
+                        self.practice.retry_results()
+                except (OSError, ValueError, sqlite3.Error):
+                    self.stop.wait(10)
 
     def refresh_history(self, *, cleanup=False):
         self.items = history(self.catalog, [ROOT / "captures", self.data / "captures"], cleanup=cleanup)

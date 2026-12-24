@@ -404,7 +404,13 @@ function render() {
   }
   text("result-local",running?"Guardando en este PC":"Guardado local");
   const [title,description,color] = statuses[state.status] || statuses.attention;
-  text("status-title",title); text("status-description",state.error || description); $("status-dot").className="dot"+(color?" "+color:"");
+  text("status-title",title);
+  if(state.practice && currentView==="practice" && state.status==="game_closed" && !state.error){
+    text("status-description",AppI18n.language==="es"
+      ? "Usa la pantalla de Rallies para iniciar ACR con tu coche y tus tramos."
+      : "Launch ACR from Rallies to load your car and stages.",false);
+  }else text("status-description",state.error || description);
+  $("status-dot").className="dot"+(color?" "+color:"");
   historyTable("recent-history",items,2);
 
   const search=$("history-search").value.toLocaleLowerCase(AppI18n.language);
