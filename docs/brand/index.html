@@ -13,7 +13,8 @@ header,footer {padding:30px 48px}
 b,footer,header {text-transform:uppercase;letter-spacing:.14em;font-size:13px;font-weight:750}
 header img {width:228px}
 article {padding:38px 48px;background:var(--signal);color:var(--ink)}
-article img {width:32%;max-width:270px}
+article img {width:32%;max-width:270px;flex:none}
+article p {max-width:44ch;margin:16px 0 0;line-height:1.4}
 h1 {margin:12px 0;font-size:clamp(46px,7vw,84px);font-stretch:86%;line-height:.94;letter-spacing:-.045em;font-weight:900}
 section {padding:28px 48px;display:grid;grid-template-columns:1fr 1fr;gap:42px;border-bottom:1px solid var(--rule)}
 section b {color:var(--ash)}
@@ -21,12 +22,12 @@ aside {display:flex;gap:6px;margin-top:18px}
 span {width:25%;padding:30px 8px 10px;font:650 14px var(--type);border-radius:8px;text-align:center;border:1px solid var(--rule)}
 strong {font-size:42px;letter-spacing:-.03em;display:block;margin-top:12px;font-variant-numeric:tabular-nums}
 footer img {width:180px;background:var(--signal);padding:8px}
-@media(max-width:760px) {section{grid-template-columns:1fr}header,footer,article,section{padding:24px}header,footer{flex-wrap:wrap}span{font-size:11px}}
+@media(max-width:760px) {section{grid-template-columns:1fr}header,footer,article,section{padding:24px}header,footer,article{flex-wrap:wrap}span{font-size:11px}strong{font-size:clamp(26px,7vw,42px)}article img{width:46%;margin:auto}h1{font-size:clamp(36px,8vw,58px)}}
 </style>
 <main>
-<header><img src="../../records/ui/assets/brand/logo.svg" alt="ACR Splits">Visual identity &nbsp; / &nbsp; 01</header>
-<article><div><b>Asynchronous rally competition</b><h1>One start.<br>Every split counts.</h1>Find a rally. Pick a car. Race the clock.</div>
-<img src="../../records/ui/assets/brand/mark.svg" alt="Split S"></article>
+<header><img src="../../records/ui/assets/brand/logo.svg" alt="ACR Splits">Visual identity &nbsp; / &nbsp; 02</header>
+<article><div><b>The Chicane</b><h1>Two apexes.<br>One line.</h1><p>Each point marks the inside of a bend. Follow the road between them to trace the S in Splits.</p></div>
+<img src="../../records/ui/assets/brand/mark.svg" alt="The Chicane, two opposing shapes framing an S-shaped road"></article>
 <section>
 <div><b>01 &nbsp; / &nbsp; Colour</b><aside>
 <span style="background:var(--signal);color:var(--ink)">#FFDA16</span>

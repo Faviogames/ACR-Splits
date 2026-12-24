@@ -6,17 +6,20 @@
 
 **One start. Every split counts.** Use this line for one-attempt events only. In Spanish, use “Una salida. Cada parcial cuenta.” Write **ACR Splits** in navigation, app titles, installer copy and prose. Use “Splits” on second mention. Keep “Assetto Corsa Rally” for the game. Describe the service as independent community competition.
 
-## The split S
+## The Chicane
 
-Two opposing hairpins form an S. Daylight between them marks a timing line. The gap and the angled exits must survive at icon size. The wide wordmark is drawn in outlines so it can load before any font, including offline.
+Two matching shapes frame the road. Follow it in from the upper right and the point of the lower shape marks the first apex. The point of the upper shape marks the second. The road between them draws the **S** in Splits.
+
+The shapes are identical, turned 180° around the same centre. The diagonal through the middle runs at 45°. Both the symbol and the lettering lean forward by 8°. Keep the two pieces together in one colour and leave the road clear. The wordmark uses outlines so it can load offline before the font.
 
 | Master | Placement | Minimum |
 | --- | --- | --- |
 | [Full lockup](../../records/ui/assets/brand/logo.svg) | Ink navigation, site header, social artwork | 144 px wide |
 | [Ink lockup](../../records/ui/assets/brand/ink.svg) | Yellow and paper fields, print | 144 px wide |
-| [Symbol](../../records/ui/assets/brand/mark.svg) · [512 px PNG](../../records/ui/assets/brand/icon.png) | Taskbar, favicon, avatars and compact screens | 16 px square |
+| [Yellow symbol](../../records/ui/assets/brand/symbol.svg) | Standalone on Ink when the name is already visible | 24 px square |
+| [App icon](../../records/ui/assets/brand/mark.svg) · [512 px PNG](../../records/ui/assets/brand/icon.png) | Taskbar, favicon, avatars and compact screens | 16 px square |
 
-Leave clear space of one quarter of the symbol width on all sides, except at system icon boundaries. Use the full lockup when room permits. Keep the aspect ratio, lettering, corner radius and negative space intact. Avoid outlines, glows, extra logos inside the tile and placement over busy photos. Regenerate the Windows icon with `records/make_icon.ps1` after changing the PNG.
+Leave clear space of one quarter of the symbol width on all sides, except at system icon boundaries. Use the full lockup when room permits. Reserve the yellow rounded square for the app icon. Keep the aspect ratio, lettering, corner radius and negative space intact. Avoid outlines, glows, road markings and placement over busy photos. Regenerate the Windows icon with `records/make_icon.ps1` after changing the PNG.
 
 ## Colour and hierarchy
 
