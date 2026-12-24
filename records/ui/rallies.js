@@ -104,7 +104,7 @@ function rallyDirectory({root, tx, request, node, button, picker, field, stageNa
     const body=node("div","entry-body");
     const tag=node("div","entry-meta");
     tag.append(node("b","",status),node("span","",(early?tx("Starts ","Inicio "):tx("Closes ","Cierre "))+date(early?ev.starts_at:ev.closes_at)));
-    body.append(tag,node("h2","",ev.title));
+    body.append(node("h2","",ev.title));
     const facts=[ev.stage_count+tx(" stages"," tramos"),(ev.distance_m/1000).toLocaleString(AppI18n.language,{maximumFractionDigits:2})+" km",
       ev.taken+"/"+ev.capacity+tx(" drivers"," pilotos")];
     if (ev.car) facts.push(ev.car);
@@ -126,18 +126,16 @@ function rallyDirectory({root, tx, request, node, button, picker, field, stageNa
     if (approved && !finished) controls.append(button(tx("Leaderboard","Clasificación"),()=>leaderboard(ev),"secondary-button"));
     if ((approved || pending) && !ev.started && !closed && !local?.attempts.length)
       controls.append(button(tx("Change car","Cambiar coche"),inspect,"text-button"));
-    item.append(body,controls);
+    item.append(body,tag,controls);
     return item;
   }
 
   async function render(data, joined) {
     const generation=++version, session=championshipAccount();
     const banner=node("div","rally-banner");
-    banner.append(node("b","",tx("Assetto Corsa Rally","Assetto Corsa Rally")),
-      node("h1","",tx("Rallies","Rallies")),
-      node("p","",tx("Choose a car. Join a rally. Launch from here.","Elige coche, inscríbete y arranca desde aquí.")));
-    const bar=node("div","directory-bar");
-    bar.append(node("h2","",tx("Rally calendar","Calendario de rallies")),
+    const count=node("span","rally-count");
+    const link=button(tx("Rally website ↗","Web de rallies ↗"),website,"text-button");
+    banner.append(node("h1","","Rallies"),count,link,
       button(tx("Refresh","Actualizar"),()=>home(),"secondary-button"));
     const list=node("div","directory");
     const info=node("p","pr-notice");
@@ -151,11 +149,9 @@ function rallyDirectory({root, tx, request, node, button, picker, field, stageNa
         list.append(item);
       }
     };
-    root.replaceChildren(banner,bar,info,list);
+    root.replaceChildren(banner,info,list);
     const waiting=node("p","pr-caption",tx("Checking rallies…","Consultando rallies…"));
     list.append(waiting);
-    const link=button(tx("Rally website ↗","Web de rallies ↗"),website,"text-button");
-    root.append(link);
     let polling=false;
     async function refresh(background=false) {
       if(polling || !current())return;
@@ -164,6 +160,7 @@ function rallyDirectory({root, tx, request, node, button, picker, field, stageNa
         const {events}=await request("directory");
         if (!current() || (background && (document.querySelector("dialog[open]") || root.contains(document.activeElement)))) return;
         info.hidden=true;
+        count.textContent=String(events.length);
         const priority=e=>Date.parse(e.closes_at)<=Date.now()?4:e.finished||e.incident?3:e.status==="approved"?0:
           Date.parse(e.starts_at)>Date.now()?2:1;
         events.sort((a,b)=>priority(a)-priority(b)||Date.parse(a.closes_at)-Date.parse(b.closes_at));
