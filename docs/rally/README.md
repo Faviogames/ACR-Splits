@@ -1,13 +1,13 @@
 # Rally Weekends
 
-Install [ACR-Splits-Setup.exe](https://github.com/Faviogames/ACR-Splits/releases/latest/download/ACR-Splits-Setup.exe) on Windows. ACR Splits 0.8.19 includes the launcher and rally add-on. You need Steam, Assetto Corsa Rally build 26756580 and the listed Contour stages. No separate Quick Drive download is needed.
+Install [ACR-Splits-Setup.exe](https://github.com/Faviogames/ACR-Splits/releases/latest/download/ACR-Splits-Setup.exe) on Windows. ACR Splits includes the launcher and rally add-on. You need Steam, Assetto Corsa Rally build 26756580 and the listed Contour stages. No separate Quick Drive download is needed.
 
-## Driver workflow in 0.8.21
+## Driver workflow in 0.8.22
 
-1. Open **Rallies**. The calendar shows open events before sign-in. For a private rally, use the invitation link and the same Discord account on your PC.
-2. Choose an eligible car, review the stage list and rules, and **Join rally** or **Request entry**. Wait for approval if required. **Refresh** checks immediately. The calendar also checks periodically while idle. Change cars before the start and prepare again.
+1. Splits opens on **Rallies**. Browse open and upcoming events before sign-in. Select your driver name to change automatic timing or sign out. For a private rally, use the invitation link and the same Discord account on your PC.
+2. Choose an eligible car, review the stage list and rules, and **Join rally** or **Request entry**. Wait for approval if required. While approval is pending, **Refresh** checks immediately. The calendar also checks periodically while idle. Change cars before the start and prepare again.
 3. **Prepare rally** checks the route, car and add-on. This happens automatically after instant entry. Close ACR for setup. Review the proposed files before approving the included unsigned UE4SS runtime, which loads with ACR. Compatible installations are reused. Setup refuses to overwrite unrecognized files. Install missing Contour stages separately and choose **Check again**.
-4. Review the verified car, stage clocks, conditions and local deadline. Open Steam, close ACR, enable automatic capture and choose **Launch game**. Preparation and cancelling the dialog do not reserve a start.
+4. Review the verified car, stage clocks, conditions and local deadline. Open Steam and close ACR. If timing is off, choose **Enable timing**. Select **Launch game**. Preparation and cancelling the dialog do not reserve a start.
 5. Confirm **Use my start** when ready. This can consume the only attempt even if launch fails. Choose **Next Stage** inside the game. Restarting or retiring ends the attempt.
 6. Leave Splits running. Pending times stay on this PC and retry in order. **Retry submission** reuses the saved time. Submit before closing.
 7. Compare registered drivers on **Leaderboard** in the calendar or in the rally. It opens automatically once all stage receipts arrive. Totals include penalties. The gap is relative to first place. Results are provisional and refresh every 30 seconds while visible. ACR may show an AI opponent in its own results.
@@ -18,7 +18,7 @@ Install [ACR-Splits-Setup.exe](https://github.com/Faviogames/ACR-Splits/releases
 
 The first view centers your result when available. The counter shows the visible range and field size. Scroll inside the table to see the whole field without changing pages. With the table focused, use Page Up, Page Down, Home or End. The header and personal time stay visible. Select your time to return to your row.
 
-Select a driver or focus their name and press Enter to toggle stage totals and any included penalties. Select **My stages** below the table for your own itinerary and individual receipts. Refresh keeps the first visible driver in place when possible.
+Select a driver or focus their name and press Enter to toggle stage totals and any included penalties. Select **My stages** below the table for your own itinerary and individual times. Refresh keeps the first visible driver in place when possible.
 
 ## Desktop UI checks
 

@@ -15,7 +15,9 @@ const path=require("node:path");
     const base={title:"Sierra del Sol",id:"1",code:"code",stage_count:2,distance_m:15480,
       starts_at:date(-4),closes_at:date(26),capacity:32,taken:18};
     const events=[base,{...base,id:"2",code:"two",title:"Forest Run • Wales",approval:true,stage_count:4,
-      starts_at:date(48),closes_at:date(72),distance_m:38600,taken:9}];
+      starts_at:date(48),closes_at:date(72),distance_m:38600,taken:9},
+      {...base,id:"3",title:"Closed fixture",closes_at:date(-1)},
+      {...base,id:"4",title:"Full fixture",taken:base.capacity}];
     const stages=["El Habal","Pánuco"].map((stage_name,i)=>({stage_name,stage:"stage"+i,weather:"clear",
       car_name:"Hyundai i20 N Rally2",start_clock:"08:05",wetness_percent:0,snow_percent:0}));
     const event={title:base.title,id:"local",championship:base.id,opens:base.starts_at,closes:base.closes_at,
@@ -59,6 +61,8 @@ const path=require("node:path");
       const file=url.pathname;
       if(!file.startsWith("/api/"))return route.fulfill({path:path.join(__dirname,"../records/ui",file==="/"?"/index.html":file)});
       const body=req.postDataJSON();
+      if(file==="/api/auto")state.auto_capture=body.enabled;
+      assert.notEqual(file,"/api/auth/logout","Opening the driver menu must not sign out");
       if(file==="/api/language")state.language=body.language;
       const json=file==="/api/state"?state:file==="/api/practice"?practice(body):file==="/api/account"?account:{};
       return route.fulfill({json});
@@ -74,6 +78,13 @@ const path=require("node:path");
     }
     await page.goto("http://127.0.0.1:4321/");
     await button("Choose car").waitFor();
+    assert.equal(await page.locator("aside,nav,footer,#connection-label,#auto-toggle,#compact-button,#view-session,#view-history,#view-championships").count(),0);
+    assert.doesNotMatch(await page.locator("body").innerText(),/Waiting for ACR|ACR Labs|Rally website|Refresh|Closed fixture|Full fixture/i);
+    assert.equal(await page.locator(".grid-entry").count(),2);
+    await page.locator(".profile").click();
+    await page.locator("#driver-account[open]").waitFor();
+    assert(await page.locator("#timing-pref").isChecked());
+    await page.locator("#driver-account .dialog-close").click();
     await snap("calendar");
     await page.setViewportSize({width:940,height:720});
     await page.selectOption("#language-select","es");
@@ -90,6 +101,17 @@ const path=require("node:path");
     assert(!calls.includes("weekend"));
     await page.locator(".pr-summary").waitFor();
     await snap("start");
+    assert.doesNotMatch(await page.locator("body").innerText(),/Locked|00:00\.000|0% wet|0% snow|Waiting for ACR/);
+    state.auto_capture=false;
+    await button("Enable timing").click();
+    await button("Launch game").waitFor();
+    assert(state.auto_capture);
+    state.connected=true;
+    await page.getByText("Close ACR before launching this rally.").waitFor();
+    assert.equal(await button("Launch game").count(),0);
+    state.connected=false;
+    await button("Launch game").waitFor();
+    assert(!calls.includes("weekend"));
     await button("Leaderboard").click();
     await page.getByText("No finishers yet.").waitFor();
     await button("Close").click();
@@ -148,6 +170,6 @@ const path=require("node:path");
     await button("Launch game").waitFor();
     assert.equal(calls.filter(c=>c==="weekend").length,1);
     assert.deepEqual(errors,[]);
-    console.log("PASS: bilingual calendar, registration, preparation, single start, pending result and leaderboard");
+    console.log("PASS: rally-only shell, profile, timing, bilingual calendar, registration, preparation, single start, pending result and leaderboard");
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

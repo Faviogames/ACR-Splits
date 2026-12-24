@@ -1,27 +1,10 @@
 "use strict";
-const token = location.hash.slice(1);
+// Development recorder. Installed drivers use driver.js.
 // Keep local JSON export available in source for diagnostics, hidden in normal use.
 const EXPORT_ENABLED=false;
-const t=value=>AppI18n.t(value);
-let state = null, selectedId = null, currentView = "session", toastTimer, compact = false;
+let selectedId = null, currentView = "session", compact = false;
 let publishing=false,publishId=null;
-let accountChecked=false,accountLoading=false;
 const validationReasons={route_reference_missing:'Este tramo todavía no tiene una referencia de ruta en el servidor.',start_position_mismatch:'La posición de salida no coincide con la referencia del tramo.',stage_distance_mismatch:'La distancia recorrida no coincide con la longitud del tramo.',outside_route_corridor:'La trazada se aleja del corredor del tramo.',route_progress_mismatch:'El progreso de la carrera no coincide con la ruta.',position_jump:'Se detectó un salto de posición que necesita revisión.',route_shortcut:'Se detectó un salto de progreso en el recorrido.',finish_position_mismatch:'La posición final no coincide con la llegada del tramo.',route_checkpoints_missing:'Faltan puntos de control del recorrido.'};
-const $ = id => document.getElementById(id);
-const formatTime = value => {
-  if (!Number.isFinite(value)) return "—";
-  const ms = Math.max(0, Math.round(value));
-  return `${String(Math.floor(ms / 60000)).padStart(2,"0")}:${String(Math.floor(ms / 1000) % 60).padStart(2,"0")}.${String(ms % 1000).padStart(3,"0")}`;
-};
-const text = (id, value, translate=true) => { if(translate)value=t(value); if ($(id).textContent !== value) $(id).textContent = value; };
-function toast(message) { message=t(message); $("toast").textContent = message; $("toast").classList.add("visible"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("visible"), 4200); }
-async function api(path, data) {
-  const options = {headers:{"X-App-Token":token}};
-  if (data !== undefined) { options.method="POST"; options.headers["Content-Type"]="application/json"; options.body=JSON.stringify(data); }
-  const response = await fetch(path, options);
-  if (!response.ok) throw new Error((await response.json()).error || "No se pudo completar la acción");
-  return response.json();
-}
 function showView(view) {
   if(view!=='championships')closeRoom();
   currentView = view;
@@ -37,9 +20,6 @@ function showView(view) {
 
 }
 let rallySession='',rallySequence=0;
-function championshipAccount(){
-  return JSON.stringify([state?.account?.id,state?.account?.name_chosen,AppI18n.language]);
-}
 let activeRoom=null;
 function closeRoom(){
   const room=activeRoom;
@@ -410,14 +390,8 @@ function render() {
   text("result-local",running?"Guardando en este PC":"Guardado local");
   const [title,description,color] = statuses[state.status] || statuses.attention;
   const rallyIdle=state.practice && currentView==="practice" && state.status==="game_closed" && !state.error;
-  if(!rallyIdle || !state.installed_rallies)text("status-title",title);
-  if(rallyIdle && state.installed_rallies){
-    const es=AppI18n.language==="es";
-    const finished=!!document.querySelector(".finish-board");
-    text("status-title",finished?(es?"Rally terminado":"Rally complete"):"ACR Splits",false);
-    text("status-description",finished?(es?"Clasificación provisional":"Provisional leaderboard"):
-      (es?"Las horas se muestran en tu zona horaria.":"Times shown in your local time zone."),false);
-  }else if(rallyIdle){
+  text("status-title",title);
+  if(rallyIdle){
     text("status-description",AppI18n.language==="es"
       ? "Usa la pantalla de Rallies para iniciar ACR con tu coche y tus tramos."
       : "Launch ACR from Rallies to load your car and stages.",false);
@@ -432,17 +406,7 @@ function render() {
   if(!state.account?.signed_in)accountChecked=false;
   else if(!accountChecked&&!accountLoading)loadAccount();
 }
-async function loadAccount(){
-  accountLoading=true;
-  try{
-    const profile=await api('/api/account');accountChecked=true;
-    if(profile.name_chosen){text('player-name',profile.name,false);api('/api/sync',{}).then(refresh).catch(error=>toast(error.message));}
-    else if(!$('publish-dialog').open&&!$('name-dialog').open)$('name-dialog').showModal();
-  }catch(error){accountChecked=true;toast('No se pudo comprobar tu nombre. Pulsa tu perfil para reintentar.');}
-  finally{accountLoading=false;}
-}
 async function refresh() { try {state=await api("/api/state");render();}catch(error){text("connection-label","App desconectada");text("status-title","No se pudo conectar con la app");text("status-description","Cierra y vuelve a abrir ACR Splits.");} }
-async function setAuto(enabled) { try {await api("/api/auto",{enabled});await refresh();toast(enabled?"Captura automática activada":"Captura en pausa. Tus pasadas guardadas se conservan.");}catch(error){toast(error.message);await refresh();} }
 let previousView="session";
 function toggleCompact() {
   if(!compact) previousView=currentView;
@@ -483,43 +447,8 @@ $("exit-button").addEventListener("click",()=>{if(window.chrome?.webview)window.
 window.chrome?.webview?.addEventListener("message",event=>{if(event.data?.action==="exported")toast("Resultado exportado en tu PC.");});
 const profile=document.querySelector('.profile');
 profile.tabIndex=0;profile.setAttribute('role','button');profile.style.cursor='pointer';
-async function accountAction(){
-  try{
-    if(state?.account?.signed_in){
-      if(!state.account.name_chosen){accountChecked=false;await loadAccount();return;}
-      await api('/api/auth/logout',{});await refresh();toast('Sesión cerrada en este PC.');return;
-    }
-    const result=await api('/api/auth/start',{});
-    if(window.chrome?.webview)window.chrome.webview.postMessage({action:'login',url:result.url});
-    else location.assign(result.url);
-    toast('Completa el acceso en tu navegador y vuelve a la app.');
-  }catch(error){toast(error.message);}
-}
 profile.addEventListener('click',accountAction);
 profile.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();accountAction();}});
-$('name-dialog').querySelector('.name-close').addEventListener('click',()=>$('name-dialog').close());
-$('name-logout').addEventListener('click',async()=>{
-  if($('save-name').disabled)return;
-  try{await api('/api/auth/logout',{});$('name-dialog').close();await refresh();toast('Sesión cerrada en este PC.');}
-  catch(error){text('name-error',error.message);}
-});
-$('pilot-name').addEventListener('input',()=>{$('name-confirm').checked=false;text('name-error','');});
-$('name-form').addEventListener('submit',async event=>{
-  event.preventDefault();if(!$('name-form').reportValidity())return;
-  $('save-name').disabled=true;text('name-error','');
-  $('pilot-name').disabled=true;$('name-confirm').disabled=true;
-  try{
-    const profile=await api('/api/account',{name:$('pilot-name').value});
-    $('name-dialog').close();text('player-name',profile.name,false);await refresh();toast((AppI18n.language==='es'?'Nombre de piloto guardado: ':'Pilot name saved: ')+profile.name);
-  }catch(error){text('name-error',error.message);}
-  finally{$('save-name').disabled=false;$('pilot-name').disabled=false;$('name-confirm').disabled=false;}
-});
-AppI18n.translateStatic();
-$('language-select').addEventListener('change',async event=>{
-  const language=event.target.value;
-  try{await api('/api/language',{language});if(state)state.language=language;AppI18n.setLanguage(language);window.chrome?.webview?.postMessage({action:'language',language});render();}
-  catch(error){toast(error.message);event.target.value=AppI18n.language;}
-});
 refresh();setInterval(refresh,750);
 
 

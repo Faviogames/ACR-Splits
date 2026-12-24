@@ -2,6 +2,8 @@
 import http.client
 import json
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 import tempfile
 import threading
 from records import app as app_module
@@ -29,6 +31,18 @@ def main():
             return {'records': []}
         app_module.request_json = fake_request
         try:
+            with patch.object(engine, "practice", None):
+                assert b'id="view-session"' in get('/')[1]
+                assert get('/app.js')[0] == 200
+                assert get('/driver.js')[0] == 404
+            with patch.object(engine, "practice", SimpleNamespace(mode="installed")):
+                status, html = get('/')
+                assert status == 200 and b'class="rally-app"' in html
+                assert b'view-session' not in html and b'<aside' not in html
+                for path in ('/driver.js', '/shared.js', '/rallies.js', '/practice.js', '/assets/brand/logo.svg'):
+                    assert get(path)[0] == 200, path
+                assert get('/app.js')[0] == 404
+                assert get('/recorder.html')[0] == 404
             assert get('/api/leaderboard?stage=WrcgEsSS4Full', False)[0] == 403
             assert get('/api/leaderboard?stage=https://invalid.test')[0] == 400
             assert get('/api/leaderboard?stage=WrcgEsSS4Full')[0] == 200
@@ -51,7 +65,7 @@ def main():
             server.shutdown()
             server.server_close()
             thread.join(timeout=3)
-    print('PASS: private leaderboard, fixed host, 60s cache, safe flags and disabled export')
+    print('PASS: driver and recorder routes, private leaderboard, fixed host, 60s cache, safe flags and disabled export')
 
 
 if __name__ == '__main__':

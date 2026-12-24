@@ -129,7 +129,9 @@ internal sealed class RecordsWindow : Form
                 start.ArgumentList.Add("-m"); start.ArgumentList.Add("records.app");
                 start.Environment["PYTHONPATH"] = root;
                 start.Environment["ACR_RECORDS_DATA"] = data;
-                if (StartupUpdate.InstallRoot() is not null)
+                if (StartupUpdate.InstallRoot() is not null ||
+                    (File.Exists(Path.Combine(root, "rally", "RallyHost.exe")) &&
+                     !File.Exists(Path.Combine(root, "practice-launcher.txt"))))
                     start.Environment["ACR_SPLITS_PRACTICE"] = "installed";
                 worker = Process.Start(start) ?? throw new IOException(T("Could not start the local engine.", "No se pudo iniciar el motor local."));
                 for (int attempt = 0; attempt < 40 && !await ReadRuntime(); attempt++)

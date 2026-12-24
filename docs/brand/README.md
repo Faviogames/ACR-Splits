@@ -31,7 +31,7 @@ Leave clear space of one quarter of the symbol width on all sides, except at sys
 | Accepted | #70E7BC | Confirmed time, with text |
 | Incident | #FF9282 | Failure or retirement, with text and recovery |
 
-Use yellow as a compact strip at discovery and as a precise pointer to your time at the finish. Never put white copy on yellow. Give keyboard focus a visible contrasting ring. Use text for approval, penalties and pending states. Keep at least 4.5:1 contrast for body text. Use a route line or enlarged cropped symbol for decoration, kept clear of text. Actual course data must be identified separately.
+Use yellow for open entries, the next action and the driver’s own time at the finish. Never put white copy on yellow. Give keyboard focus a visible contrasting ring. Use text for approval, penalties and pending states. Keep at least 4.5:1 contrast for body text. Use a route line or enlarged cropped symbol for decoration, kept clear of text. Actual course data must be identified separately.
 
 ## Type, rhythm and motion
 
@@ -45,11 +45,11 @@ Ship **Archivo Variable** locally. Use the supplied Latin file from @fontsource-
 | Labels | 12–13 / 700 | Up to .12em tracking |
 | Times | 14 in tables, 22 for the rally total / 700 | Tabular digits, aligned decimals, milliseconds |
 
-Build on a 4 px grid. Use 8 px between related labels, 12–16 px between groups and 7–10 px corner radii. Use 34 px primary controls on Windows and at least 44 px for touch. Keep the desktop rail 64 px wide with the symbol and labels on hover or focus. Stack controls before translating or truncating a car name. Fade controls over 160 ms on hover. Use 32 px rows and sticky column headers for results. Give the car its own column. Allow scrolling instead of shrinking text. Preserve focus and the visible driver when standings change. Respect reduced motion. No autoplay or flashing countdown.
+Build on a 4 px grid. Use 8 px between related labels, 12–16 px between groups and 7–10 px corner radii. Use 34 px primary controls on Windows and at least 44 px for touch. Use a single 48 px desktop header with the logo, language and driver account. Keep the full content width for rallies and standings. Stack controls before translating or truncating a car name. Fade controls over 160 ms on hover. Use 32 px rows and sticky column headers for results. Give the car its own column. Allow scrolling instead of shrinking text. Preserve focus and the visible driver when standings change. Respect reduced motion. No autoplay or flashing countdown.
 
 ## The driver journey
 
-1. **Find a rally** first. Show which entries are open, the local deadline and the next action. Tuck recording, history and administration behind secondary navigation.
+1. **Find a rally** first. Show which entries are open, the local deadline and the next action. Keep recorder dashboards, history and administration out of the driver app. Show timing issues only where the driver can act on them.
 2. **Join rally** after an eligible car selection and a clear one-start rule. Distinguish a seat request from approval. Keep the same title and car on both screens.
 3. **Launch game** from the Windows app. Explain any missing installation, provide a recheck and protect the only start with explicit confirmation. Preparation never consumes it.
 4. **Leaderboard** shows place, driver, total including penalties and gap to first. Highlight the driver. Show provisional status, keep access during the event and offer a retry for unsent times. Never turn a pending time into an invented rank.

@@ -15,7 +15,7 @@ Close the desktop client before running the installer checks. Test mode keeps sh
 
 ## Release checklist
 
-- Keep the client build number consistent in `app.py`, `build_desktop.ps1`, `desktop/ACRModRecords.csproj`, `ui/index.html`, `ui/i18n.js` and `test_light_installer.ps1` under `records/`.
+- Keep the client build number consistent in `app.py`, `build_desktop.ps1`, `desktop/ACRModRecords.csproj`, `ui/recorder.html`, `ui/i18n.js` and `test_light_installer.ps1` under `records/`.
 - Run the client, language, authentication and installer checks. Use synthetic data for uploads.
 - Publish `records/dist/ACR-Splits-Setup.exe` and `records/dist/SHA256SUMS.txt` under a new stable GitHub tag. Keep the asset names unchanged and verify the SHA-256 digest on GitHub.
 - Put release notes in GitHub Releases. Leave earlier assets intact.
