@@ -115,7 +115,7 @@ class Recorder:
         if self.active and previous and clock < previous["clock_ms"]:
             # A small backwards correction is inconclusive. Keep the attempt spent,
             # but only report zero or a jump from beyond the first second back to it.
-            if self.active.get("rally") and (clock == 0 or 0 < clock <= 1000 < previous["clock_ms"]):
+            if (self.active.get("rally") or self.active.get("weekend_v3")) and (clock == 0 or 0 < clock <= 1000 < previous["clock_ms"]):
                 self.active["restart_to_ms"] = clock
             self.close("clock_reset")
             previous = None

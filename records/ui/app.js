@@ -123,7 +123,7 @@ function enterRace(ev){
       hint.textContent=label+' · '+ev.car+' · '+explain;
       action.hidden=!(open||(running&&result.local==='saved'));
       action.textContent=open?tr('Tomar salida · 1 intento','Start · 1 attempt'):tr('Enviar al rally','Submit to rally');
-      if(open&&state?.practice){
+      if(open&&state?.practice&&!state.installed_rallies){
         action.hidden=true;
         hint.textContent=tr('Usa la app estándar para tomar la salida de un tramo programado.','Use the standard app to start a scheduled stage.');
       }
@@ -308,7 +308,7 @@ async function loadChampionships(){
       const rules=document.createElement('p');
       rules.textContent=ev.rules;
       section.append(heading,line,rules);
-      if(state?.practice && ev.status==="approved" && ev.rally_protocol===1){
+      if(state?.practice && !state.installed_rallies && ev.status==="approved" && ev.rally_protocol===1){
         section.append(window.practiceUI.onlineButton(ev));
       }
       if(!ev.closed&&(ev.manage||ev.status==='approved')){
@@ -404,7 +404,13 @@ function render() {
   }
   text("result-local",running?"Guardando en este PC":"Guardado local");
   const [title,description,color] = statuses[state.status] || statuses.attention;
-  text("status-title",title); text("status-description",state.error || description); $("status-dot").className="dot"+(color?" "+color:"");
+  text("status-title",title);
+  if(state.practice && currentView==="practice" && state.status==="game_closed" && !state.error){
+    text("status-description",AppI18n.language==="es"
+      ? "Usa la pantalla de Rallies para iniciar ACR con tu coche y tus tramos."
+      : "Launch ACR from Rallies to load your car and stages.",false);
+  }else text("status-description",state.error || description);
+  $("status-dot").className="dot"+(color?" "+color:"");
   historyTable("recent-history",items,2);
 
   const search=$("history-search").value.toLocaleLowerCase(AppI18n.language);

@@ -5,6 +5,7 @@ window.practiceUI = (() => {
   const tx = (en, es) => AppI18n.language === "es" ? es : en;
   const request = (op, args = {}) => api("/api/practice", {op, ...args});
   let organizer = false, editing = false, busy = false, initialized = false;
+  let installed=false, launcherReady=false;
   let selected = "", session = "", snapshot = "", serial = 0, cache = null, draft;
   const options = {
     launching:["Launching","Abriendo"], ready:["Service park","Asistencia"],
@@ -21,7 +22,7 @@ window.practiceUI = (() => {
   const label = key => options[key] ? tx(...options[key]) : key;
   const ss = i => tx("SS","TC")+String(i+1).padStart(2,"0");
   const stageName = (id, name) => id === "ContourLidar8c25e502748dFullForward"
-      ? "Gold Hill · 69 m · "+name.replace(/ \(Forward\)$/, "") : name.replace(/ \(Forward\)$/, "");
+      ? "Gold Hill Small · 69 m" : name.replace(/ \(Forward\)$/, "");
   function node(tag, cls, text) {
     const n = document.createElement(tag);
     n.className = cls;
@@ -79,6 +80,9 @@ window.practiceUI = (() => {
       capture:["Enable automatic capture and wait for a readable ACR profile with no active run.","Activa la captura y espera a que se lea el perfil de ACR sin una pasada activa."],
       upgrade:["Update Quick Drive and its session add-on for this launch mode.","Actualiza Quick Drive y su complemento para encadenar tramos."],
       close_game:["Close ACR before starting the next stage.","Cierra ACR antes de iniciar la siguiente etapa."],
+      steam:["Open Steam and check your login before spending your start.","Abre Steam y comprueba tu sesión antes de gastar tu salida."],
+      window:["Outside the rally window. Check the start and closing times.","Fuera de plazo. Comprueba la salida y el cierre."],
+      refresh_entry:["Your car changed. Open Online rallies again to refresh.","Cambió tu coche. Abre Rallies en línea para actualizar."],
       mismatch:["The stage or settings changed. Check the installation.","La etapa o sus condiciones cambiaron. Revisa la instalación."],
       wetness:["Raise the starting wetness for the selected weather.","Aumenta la humedad inicial para ese clima."],
       busy:["Another stage is still active.","Hay otra etapa activa."],
@@ -247,18 +251,49 @@ window.practiceUI = (() => {
       content.textContent=tx("Could not load championships.","No se pudieron cargar los campeonatos.");
     }
   }
+  // Show approved web registrations on this PC without importing or reserving them.
+  async function upcoming(container, data) {
+    try {
+      const {events}=await request("invited_events");
+      if(!container.isConnected || championshipAccount()!==session)return;
+      const rows=[];
+      for(const ev of events){
+        if(ev.started || Date.parse(ev.closes_at)<=Date.now()) continue;
+        const local=data.events.find(x=>x.championship===ev.id);
+        if(local && local.stages[0].car_name===ev.car)continue;
+        const row=node("div","pr-actions");
+        row.append(node("strong","",ev.title),node("span","pr-caption",
+          ev.car+" · "+tx("Closes ","Cierre ")+new Date(ev.closes_at).toLocaleString(AppI18n.language)),onlineButton(ev));
+        rows.push(row);
+      }
+      container.replaceChildren(...rows);
+      container.hidden=!rows.length;
+    } catch {
+      container.replaceChildren(node("p","pr-caption",tx(
+        "Unable to refresh invitations. Open Online rallies to retry.",
+        "No se pudieron actualizar las invitaciones. Abre Rallies en línea para reintentar.")));
+      container.hidden=false;
+    }
+  }
   async function nativeList() {
     const {box,content}=resultsDialog(tx("Online Rally Weekends","Rallies en línea"));
     content.textContent=tx("Checking your entries…","Consultando tus inscripciones…");
     try {
-      const list=await request("native_events");
+      const [fresh,legacy]=await Promise.allSettled([request("invited_events"),installed?Promise.resolve({events:[]}):request("native_events")]);
+      if(fresh.status==="rejected" && (installed || legacy.status==="rejected")) throw Error("server");
+      const list={events:[...(fresh.value?.events||[]),...(legacy.value?.events||[])]};
       content.textContent=list.events.length ? "" : tx("No approved seats yet.","Aún no tienes plazas confirmadas.");
+      if(fresh.status==="rejected") content.append(node("p","pr-error",tx(
+        "Invitation service unavailable. Only older calendars can be shown.",
+        "Servicio de invitaciones no disponible. Solo se muestran calendarios anteriores.")));
       for(const ev of list.events){
         const row=node("div","pr-actions");
         const label=node("div","");
         label.append(node("strong","",ev.title),node("p","pr-caption",
           ev.car+" · "+new Date(ev.starts_at).toLocaleString(AppI18n.language)+" – "+
           new Date(ev.closes_at).toLocaleString(AppI18n.language)));
+        if(ev.category)label.append(node("p","pr-caption",ev.category+" · "+
+          (ev.incident?"DNF":ev.finished?tx("Finished","Finalizado"):ev.started?tx("Attempt spent","Intento consumido"):tx("One attempt","Un intento"))));
         row.append(label,onlineButton(ev,box));
         content.append(row);
       }
@@ -275,38 +310,92 @@ window.practiceUI = (() => {
       content.textContent=data.standings.length ? "" : tx("No finishers yet.","Aún no hay llegadas.");
       for(const driver of data.standings){
         const row=node("div","pr-actions");
-        row.append(node("strong","",driver.place+". "+driver.name),node("strong","pr-time",formatTime(driver.total_ms)));
+        row.append(node("strong","",driver.place+". "+driver.name+(driver.category?" · "+driver.car_name+" · "+driver.category+" #"+driver.class_place:"")),node("strong","pr-time",formatTime(driver.total_ms)));
         content.append(row,node("p","pr-caption",driver.stages.map(s=>ss(s.ss-1)+" "+formatTime(s.total_ms)).join(" · ")));
       }
     } catch {
       content.textContent=tx("Unable to load standings.","No se pudo cargar la clasificación.");
     }
   }
+  function readiness(info, enter, ev) {
+    const checks=node("div","pr-checklist");
+    checks.setAttribute("aria-live","polite");
+    const retry=button(tx("Check again","Comprobar de nuevo"),verify,"secondary-button");
+    info.after(checks,retry);
+    async function verify(){
+      enter.disabled=true;
+      retry.hidden=true;
+      checks.textContent=tx("Checking Quick Drive and installed content…","Comprobando Quick Drive y el contenido instalado…");
+      const line=(ok,name)=>{
+        const row=node("div","");
+        row.append(node("span","",name),node("strong",ok?"pr-ok":"pr-error",ok?tx("Ready","Listo"):tx("Missing","Falta")));
+        checks.append(row);
+      };
+      try {
+        const r=await request("check_invitation",{event:ev.id});
+        checks.replaceChildren();
+        line(r.adapter,"Quick Drive · Rally Weekend");
+        line(r.car_ready,r.car);
+        for(const s of r.roads)line(s.installed,stageName(s.id,s.name));
+        if(r.ready){
+          checks.append(node("strong","",tx("Verified calendar · ACR ","Calendario verificado · ACR ")+r.build));
+          enter.disabled=false;
+        } else {
+          checks.append(node("p","",r.error?tx(
+            "Check the stage versions and update Quick Drive for ACR ",
+            "Revisa las versiones de los tramos y actualiza Quick Drive para ACR ")+r.build:tx(
+            "Close ACR. Check the game files in Steam and install any missing Contour stages or Quick Drive add-on before checking again.",
+            "Cierra ACR. Verifica los archivos en Steam e instala los tramos de Contour o el complemento de Quick Drive que falten. Vuelve a comprobar.")));
+        }
+      } catch {
+        checks.textContent=tx("Check Quick Drive, your connection and your current entry in Online rallies.",
+          "Comprueba Quick Drive, tu conexión y tu inscripción en Rallies en línea.");
+      }
+      retry.hidden=!enter.disabled;
+    }
+    verify();
+  }
   function onlineButton(ev, nativeBox=null) {
-    return button(tx("Race online","Correr en línea"),()=>{
+    return button(ev.version===3?(ev.started?tx("View entry","Ver inscripción"):tx("Prepare rally","Preparar rally")):
+      tx("Race online","Correr en línea"),()=>{
       const dialog=node("dialog","");
-      const info=node("p","",nativeBox ? tx(
-        "Starting reserves the entire rally once. ACR Splits receives stage and car IDs, times, penalties and result IDs. Approved pilots see your name and provisional times. Retry any missing receipts before the event closes.",
-        "La salida reserva un único intento para todo el rally. ACR Splits recibe los identificadores del tramo, coche y resultado, tiempos y penalizaciones. Los pilotos aprobados ven tu nombre y tus tiempos provisionales. Reenvía los pendientes antes del cierre.") : tx(
+      const info=node("div","",nativeBox || ev.version===3 ? tx(
+        "Starting reserves the whole rally. ACR Splits receives stage, car and result IDs, times and penalties. Approved drivers can see your name and times. Submit before closing.",
+        "La salida reserva todo el rally. ACR Splits recibe los identificadores del tramo, coche y resultado, tiempos y penalizaciones. Los pilotos aprobados ven tu nombre y tus tiempos. Envía antes del cierre.") : tx(
         "Each launch uses your only attempt. ACR Splits will receive your times and compact route samples. Completed entries appear on the website with your pilot name.",
         "Cada salida consume tu único intento. ACR Splits recibirá tus tiempos y muestras de la ruta. Al completar el rally aparecerás en la web con tu nombre de piloto."));
       const problem=node("p","pr-error");
       const enter=button(tx("Accept and open rally","Aceptar y abrir rally"),async()=>{
         enter.disabled=true;
         try {
-          const result=await request(nativeBox ? "enter_native" : "enter_online",{event:ev.id});
+          const result=await request(ev.version===3 ? "enter_invitation" : nativeBox ? "enter_native" : "enter_online",{event:ev.id});
           nativeBox?.close();
           selected=result.event;
           dialog.close();
           showView("practice");
-        } catch {
+        } catch (error) {
           dialog.append(problem);
+          if(ev.version===3){
+            const text={
+              no_stages:tx("Install the Contour stages listed in the invitation.","Instala los tramos de Contour de la invitación."),
+              locked:tx("This start was spent on another installation.","La salida ya se usó en otra instalación."),
+              mismatch:tx("The game build, car or stages differ from the invitation.","La versión, el coche o los tramos no coinciden."),
+              upgrade:tx("Update Quick Drive and its add-on.","Actualiza Quick Drive y su complemento.")
+            };
+            problem.textContent=text[error.message]||tx("Check the invitation, game and Quick Drive.","Comprueba invitación, juego y Quick Drive.");
+            enter.disabled=false;
+            return;
+          }
           problem.textContent=tx("Unable to load this route. Check your connection, approved entry and stage installation.",
                               "No se pudo cargar el recorrido. Comprueba la conexión, la inscripción y los tramos instalados.");
           enter.disabled=false;
         }
       });
+      if(ev.version===3)info.append(node("p","pr-caption",tx(
+        "One start. A restart or retirement ends your attempt and is reported. Preparation does not launch ACR.",
+        "Una salida. Reiniciar o abandonar termina el intento y se comunica al servidor. Preparar no inicia ACR.")));
       dialog.append(node("h2","",ev.title),info,button(tx("Cancel","Cancelar"),()=>dialog.close(),"secondary-button"),enter);
+      if(ev.version===3 && !ev.started)readiness(info,enter,ev);
       dialog.onclose=()=>dialog.remove();
       document.body.append(dialog);
       dialog.showModal();
@@ -328,12 +417,21 @@ window.practiceUI = (() => {
     const event = data.events.find(e=>e.id===selected)||data.events[0];
     const role = organizer ? tx("Organizer","Organizador") : tx("Driver","Piloto");
     const identity = data.local ? tx("Local pilot","Piloto local") : "Discord";
-    const top = heading(event?.title || tx("Rally practice","Ensayo de rally"),
+    const top = heading(event?.title || (data.local?tx("Rally practice","Ensayo de rally"):tx("My rallies","Mis rallies")),
       role+" · "+identity+" · "+(event?.native_online
         ? tx("Private Rally Weekend · Provisional results","Rally privado · Resultados provisionales")
         : event?.championship
         ? tx("One attempt per stage. Times and route samples go to ACR Splits.","Un intento por tramo. Tiempos y muestras de ruta se envían a ACR Splits.")
-        : tx("One attempt per stage. Results stay on this PC.","Un intento por tramo. Los resultados se guardan en este PC.")),!!event?.championship);
+        : !event && !data.local ? tx("Invitations","Invitaciones")
+        : tx("One attempt per stage. Results stay on this PC.","Un intento por tramo. Los resultados se guardan en este PC.")),!!event?.championship||(!event&&!data.local));
+    if(installed){
+      top.append(button(tx("Rally website","Web de rallies"),()=>window.chrome?.webview?.postMessage({action:"weekends"}),"secondary-button"));
+      top.append(button(launcherReady?tx("Change Quick Drive","Cambiar Quick Drive"):tx("Locate Quick Drive","Buscar Quick Drive"),
+        ()=>window.chrome?.webview?.postMessage({action:"chooseQuickDrive"}),launcherReady?"secondary-button":"primary-button"));
+      if(!launcherReady)root.append(node("p","pr-caption",tx(
+        "Select your trusted Quick Drive.exe with Rally Weekend support before preparing a rally.",
+        "Selecciona tu Quick Drive.exe de confianza compatible con Rally Weekend antes de preparar el rally.")));
+    }
     if(!data.local) top.append(button(tx("Online rallies","Rallies en línea"),nativeList,"secondary-button"));
     if(event?.native_online) top.append(button(tx("Standings","Clasificación"),()=>standings(event.id),"secondary-button"));
     else if(event?.championship) top.append(button(tx("View on website","Ver en la web"),()=>$("rally-web").click(),"secondary-button"));
@@ -341,10 +439,19 @@ window.practiceUI = (() => {
     if (organizer && !data.local && event && !event.championship && event.stages.length>1)
       top.append(button(tx("Publish calendar","Publicar calendario"),()=>publishCalendar(event),"secondary-button"));
     if (organizer) top.append(button(tx("New rally","Nuevo rally"),create,event?"secondary-button":"primary-button"));
+    if(!data.local && !event?.attempts.some(a=>["launching","ready","driving"].includes(a.state))){
+      const entries=node("div","pr-card");
+      entries.id="upcoming-rallies";
+      entries.hidden=true;
+      root.append(entries);
+      upcoming(entries,data);
+    }
     if (!event) {
       root.append(node("p","pr-empty",organizer
         ? tx("Create a route from your installed Contour stages.","Crea un recorrido con tus tramos de Contour instalados.")
-        : tx("No rallies available on this PC.","No hay rallies disponibles en este PC.")));
+        : data.local ? tx("No rallies available on this PC.","No hay rallies disponibles en este PC.")
+        : tx("Approved invitations appear here. Use the same Discord account as on the website.",
+             "Aquí aparecen tus invitaciones aprobadas. Usa la misma cuenta de Discord que en la web.")));
       return;
     }
     selected = event.id;
@@ -399,10 +506,28 @@ window.practiceUI = (() => {
       hint=tx("Time saved. Stay at Service Park while the next stage loads.",
               "Tiempo guardado. Quédate en el parque de asistencia mientras se carga el siguiente tramo.");
     } else if (event.native_online && !active && !done.length) {
+      if(event.opens){
+        root.append(node("p","pr-caption",(event.window==="closed"?tx("Closed","Cerrado"):tx("Start window","Plazo de salida"))+" · "+
+          new Date(event.opens).toLocaleString(AppI18n.language)+" – "+new Date(event.closes).toLocaleString(AppI18n.language)));
+        if(event.window!=="open")return;
+      }
       hint=tx("Reserves the whole rally. Choose Next Stage inside ACR after each finish.",
               "Reserva el rally completo. Elige Siguiente tramo en ACR tras cada llegada.");
-      action=button(tx("Start rally","Iniciar rally"),()=>perform(
-        tx("Reserving the rally…","Reservando el rally…"),()=>request("weekend",{event:event.id})));
+      action=button(tx("Start rally","Iniciar rally"),()=>{
+        if(!event.opens)return perform(tx("Reserving the rally…","Reservando el rally…"),()=>request("weekend",{event:event.id}));
+        const dialog=node("dialog","");
+        dialog.append(node("h2","",event.stages[0].car_name),node("p","",event.title+" · "+event.stages[0].stage_name),
+          node("p","",tx("This spends your only attempt, even if launch fails. No restarts.",
+                         "Gastarás tu único intento incluso si falla el inicio. Sin reinicios.")),
+          button(tx("Cancel","Cancelar"),()=>dialog.close(),"secondary-button"),
+          button(tx("Use my start","Usar mi salida"),()=>{
+            dialog.close();
+            perform(tx("Reserving…","Reservando…"),()=>request("weekend",{event:event.id}));
+          }));
+        dialog.onclose=()=>dialog.remove();
+        document.body.append(dialog);
+        dialog.showModal();
+      });
     } else if (!active && !done.length && data.local && !event.championship && event.stages.length>1 &&
                event.stages.every(s=>/^ContourLidar[a-f0-9]{12}FullForward$/.test(s.stage))) {
       const mode = picker([
@@ -490,6 +615,8 @@ window.practiceUI = (() => {
     try {
       const data = await request("overview");
       if (n!==serial || editing) return;
+      for(const ev of data.events)if(ev.opens)ev.window=Date.now()<Date.parse(ev.opens)?"early":
+        Date.now()<Date.parse(ev.closes)?"open":"closed";
       const key = JSON.stringify(data);
       if (snapshot && snapshot!==key) {
         const previous = JSON.parse(snapshot).events;
@@ -506,25 +633,42 @@ window.practiceUI = (() => {
   async function open() {
     if (busy) return;
     const n = ++serial;
+    session=championshipAccount();
     organizer = false;
     snapshot = "";
     editing = false;
+    if(installed && (!state?.account?.signed_in || !state.account.name_chosen)){
+      const top=heading(tx("My rallies","Mis rallies"),tx("Use the same Discord account as on the website.","Usa la misma cuenta de Discord que en la web."),true);
+      top.append(button(state?.account?.signed_in?tx("Choose pilot name","Elegir nombre"):tx("Sign in with Discord","Entrar con Discord"),accountAction));
+      return;
+    }
     heading("Rallies",tx("Checking access…","Comprobando acceso…"));
     try {
       // A website outage must not hide queued results or block Supabase retries.
       const access = await request("permissions").catch(()=>({organizer:false}));
       if(n!==serial)return;
       organizer = access.organizer;
+      launcherReady = access.launcher===true;
       await update(true);
     } catch(e) {if(n===serial)failure(e.message);}
   }
   setInterval(()=>{if(currentView==="practice" && !editing && !busy && snapshot)update();},2000);
+  setInterval(()=>{
+    const box=$("upcoming-rallies");
+    if(box && snapshot && currentView==="practice" && !editing && !busy && !document.hidden)
+      upcoming(box,JSON.parse(snapshot));
+  },30000);
+  window.chrome?.webview?.addEventListener?.("message",event=>{
+    if(event.data?.action==="launcherSelected" && currentView==="practice")open();
+  });
   function sync(s) {
+    installed=!!s.installed_rallies;
     $("practice-nav").hidden = !s.practice;
     if (!s.practice) return;
     const key = championshipAccount();
     if (!initialized) {
       initialized = true;
+      if(installed){session=key;return;}
       document.title = "ACR Splits · Rally practice";
       const brand = document.querySelector(".brand");
       brand.classList.add("pr-brand");

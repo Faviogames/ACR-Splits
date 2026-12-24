@@ -56,3 +56,9 @@
   .pr-remove { justify-self: end; min-width: 42px; }
   .pr-row { gap: 12px; padding: 16px; }
 }
+
+.pr-checklist { margin: 18px 0; font-size: 14px; line-height: 1.4; }
+.pr-checklist > div { display: flex; gap: 16px; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--line); }
+.pr-checklist > strong { display: block; margin-top: 8px; color: var(--secondary); }
+.pr-ok { color: var(--green); }
+#upcoming-rallies .pr-actions { flex-wrap: wrap; }

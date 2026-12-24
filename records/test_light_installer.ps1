@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Installer,
   [Parameter(Mandatory=$true)][string]$Payload,
   [Parameter(Mandatory=$true)][string]$TestRoot,
-  [string]$Version = '0.8.17'
+  [string]$Version = '0.8.18'
 )
 $ErrorActionPreference = 'Stop'
 $installerPath = (Resolve-Path -LiteralPath $Installer).Path
@@ -107,7 +107,7 @@ try {
         try {
           $runtime=Get-Content "$upgrade\data\runtime.json" -Raw | ConvertFrom-Json
           $state=Invoke-RestMethod -Uri ($runtime.origin+'/api/state') -Headers @{'X-App-Token'=$runtime.token}
-          if($state.version -eq $Version -and $state.language -eq 'es' -and -not $state.auto_capture){$ready=$true;break}
+          if($state.installed_rallies -and $state.practice -and $state.version -eq $Version -and $state.language -eq 'es' -and -not $state.auto_capture){$ready=$true;break}
         }catch{}
       }
       Start-Sleep -Milliseconds 250

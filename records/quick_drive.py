@@ -47,7 +47,7 @@ class QuickDrive:
         require(isinstance(result, dict), "launcher")
         return result
 
-    def catalog(self):
+    def catalog(self, *, allow_empty=False):
         data = self.call("Catalog")
         stages = []
         for row in data["stages"]:
@@ -57,7 +57,7 @@ class QuickDrive:
             if weather:
                 stages.append({"id": row["Id"], "name": row["Name"], "weather": weather,
                                "snow": row.get("snow_allowed") is True})
-        require(stages, "no_stages")
+        require(stages or allow_empty, "no_stages")
         cars = [{"id": c["Id"], "name": c["Name"]} for c in data["cars"]
                 if re.fullmatch(r"[a-zA-Z0-9_]+", c["Id"])]
         return {"stages": stages, "cars": cars, "times": list(TIMES), "minimum": MINIMUM,
@@ -93,6 +93,14 @@ class QuickDrive:
         require(result.get("state") == "park" and result.get("detail") == proof + ",".join(map(row, stages))
                 and re.fullmatch("[0-9a-f]{32}", result.get("id", "")), "mismatch")
         return result["id"]
+
+    def check_steam(self):
+        """Avoid spending a remote reservation while Steam isn't running."""
+        shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+        run = subprocess.run([str(shell), "-NoProfile", "-NonInteractive", "-Command",
+                              "if(Get-Process steam -ErrorAction SilentlyContinue){exit 0};exit 1"],
+                             timeout=15, capture_output=True, creationflags=0x08000000)
+        require(run.returncode == 0, "steam")
 
     def check_closed(self):
         # Match the same game processes as Quick Drive, before spending a start.

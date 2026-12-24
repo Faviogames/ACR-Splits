@@ -57,6 +57,16 @@ class TestStages(unittest.TestCase):
         self.assertEqual(self.calls, [])
         self.assertIsNone(self.e.race_ticket)
 
+    def test_installed_rallies_allow_scheduled_starts_unless_busy(self):
+        from records.practice import Practice
+        self.e.practice = Practice(self.e, "installed", None)
+        self.e.tick(sample(0), 0)
+        with patch.object(self.e.practice, "active_start", return_value=True):
+            with self.assertRaisesRegex(ValueError, "busy"):
+                self.act("start")
+        self.assertFalse(self.calls)
+        self.assertEqual(self.act("start")["local"], "armed")
+
     def test_reset_never_rearms(self):
         with self.assertRaisesRegex(ValueError, "grid"):
             self.act("start")

@@ -129,6 +129,8 @@ internal sealed class RecordsWindow : Form
                 start.ArgumentList.Add("-m"); start.ArgumentList.Add("records.app");
                 start.Environment["PYTHONPATH"] = root;
                 start.Environment["ACR_RECORDS_DATA"] = data;
+                if (StartupUpdate.InstallRoot() is not null)
+                    start.Environment["ACR_SPLITS_PRACTICE"] = "installed";
                 worker = Process.Start(start) ?? throw new IOException(T("Could not start the local engine.", "No se pudo iniciar el motor local."));
                 for (int attempt = 0; attempt < 40 && !await ReadRuntime(); attempt++)
                 {
@@ -172,6 +174,24 @@ internal sealed class RecordsWindow : Form
                     var loginUrl = message.GetProperty("url").GetString()!;
                     if (Uri.TryCreate(loginUrl, UriKind.Absolute, out var login) && login.Scheme == "https" && login.Host == "yhqsxrqzkzroesbxvzka.supabase.co" && login.AbsolutePath == "/auth/v1/authorize" && login.IsDefaultPort && login.UserInfo.Length == 0)
                         Process.Start(new ProcessStartInfo(loginUrl) { UseShellExecute = true });
+                    break;
+                case "weekends":
+                    Process.Start(new ProcessStartInfo("https://acrsplits.online/#/weekends") { UseShellExecute = true });
+                    break;
+                case "chooseQuickDrive":
+                    // Never accept a path from the page or an invitation.
+                    using (var picker = new OpenFileDialog {
+                        Title = T("Select your trusted Quick Drive.exe", "Selecciona tu Quick Drive.exe de confianza"),
+                        Filter = "Quick Drive|Quick Drive.exe", CheckFileExists = true, RestoreDirectory = true
+                    })
+                    {
+                        if (picker.ShowDialog(this) != DialogResult.OK) break;
+                        var path = Path.GetFullPath(picker.FileName);
+                        if (path.StartsWith(@"\\") || !Path.GetFileName(path).Equals("Quick Drive.exe", StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidOperationException(T("Select a local Quick Drive.exe.", "Selecciona un Quick Drive.exe local."));
+                        await File.WriteAllTextAsync(Path.Combine(data, "quick-drive.txt"), path);
+                        browser.CoreWebView2.PostWebMessageAsJson("{\"action\":\"launcherSelected\"}");
+                    }
                     break;
                 case "championships":
                     Process.Start(new ProcessStartInfo("https://acrsplits.online/#/championships") { UseShellExecute = true });
