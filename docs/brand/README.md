@@ -22,7 +22,7 @@ Leave clear space of one quarter of the symbol width on all sides, except at sys
 
 | Token | Hex | Job |
 | --- | --- | --- |
-| Signal | #FFDA16 | Broad rally header, active selection and next action. Pair with Ink. |
+| Signal | #FFDA16 | Calendar header, active selection and next action. Pair with Ink. |
 | Ink | #101416 | Canvas, type on Signal, inverse buttons |
 | Sheet | #1C2225 | Entry rows and dialogs |
 | Rule | #384145 | Decorative separators |
@@ -31,7 +31,7 @@ Leave clear space of one quarter of the symbol width on all sides, except at sys
 | Accepted | #70E7BC | Confirmed time, with text |
 | Incident | #FF9282 | Failure or retirement, with text and recovery |
 
-Use yellow as a single broad field at discovery and as a precise pointer to your time at the finish. Never put white copy on yellow. Give keyboard focus a visible contrasting ring. Use text for approval, penalties and pending states. Keep at least 4.5:1 contrast for body text. Use a route line or enlarged cropped symbol for decoration, kept clear of text. Actual course data must be identified separately.
+Use yellow as a compact strip at discovery and as a precise pointer to your time at the finish. Never put white copy on yellow. Give keyboard focus a visible contrasting ring. Use text for approval, penalties and pending states. Keep at least 4.5:1 contrast for body text. Use a route line or enlarged cropped symbol for decoration, kept clear of text. Actual course data must be identified separately.
 
 ## Type, rhythm and motion
 
@@ -39,13 +39,13 @@ Ship **Archivo Variable** locally. Use the supplied Latin file from @fontsource-
 
 | Use | Size / weight | Setting |
 | --- | --- | --- |
-| Rally name | 32–56 / 850–900 | 86–100% width, tight tracking, allow wrap |
-| Entry and total | 20–32 / 750 | Give the car a separate line |
-| Body and actions | 14–16 / 450–700 | 1.4 line height |
+| Desktop rally name | 24 / 850 | Tight tracking, allow wrap |
+| Entry and section headings | 16–17 / 750 | Separate the car from the rally name |
+| Body and actions | 13–14 / 450–700 | 1.4 line height |
 | Labels | 12–13 / 700 | Up to .12em tracking |
-| Times | 16–40 / 700 | Tabular digits, aligned decimals, milliseconds |
+| Times | 14 in tables, 22 for the rally total / 700 | Tabular digits, aligned decimals, milliseconds |
 
-Build on a 4 px grid. Use 8 px between related labels, 16–24 px between groups, 12–16 px corner radii and 44 px primary targets. Stack controls before translating or truncating a car name. Fade controls over 160 ms on hover. Keep clocks, focus and row order steady during refresh. Respect reduced motion. No autoplay or flashing countdown.
+Build on a 4 px grid. Use 8 px between related labels, 12–16 px between groups and 7–10 px corner radii. Use 34 px primary controls on Windows and at least 44 px for touch. Keep the desktop rail 64 px wide with the symbol and labels on hover or focus. Stack controls before translating or truncating a car name. Fade controls over 160 ms on hover. Use 32 px rows and sticky column headers for results. Give the car its own column. Allow scrolling instead of shrinking text. Preserve focus and the visible driver when standings change. Respect reduced motion. No autoplay or flashing countdown.
 
 ## The driver journey
 

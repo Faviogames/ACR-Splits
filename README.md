@@ -8,13 +8,15 @@ Find an **Assetto Corsa Rally** event, choose a car and launch from one Windows 
 
 ## Enter a rally
 
-These screens show the 0.8.20 source build with fictional drivers. Check the latest release for the published version.
+These screens show the 0.8.21 source build with fictional drivers. Check the latest release for the published version.
 
 1. Browse **Rallies** before signing in. Check the local deadline, stages and capacity. For a private rally, open the invitation first.
 2. Select **Choose car**. Sign in with Discord, review the rules and select **Join rally** or **Request entry**. If approval is required, wait for the organizer. Use **Change car** before starting.
 3. After approval, **Prepare rally** checks the car, stages and add-on. Close ACR before installing missing content. Once the route is ready, review the itinerary, open Steam and choose **Launch game**. No separate Quick Drive installation is required.
 4. **Use my start** spends your only attempt, even if the game fails to launch. Choose **Next Stage** inside ACR. Keep Splits open through the final result.
 5. The **Leaderboard** opens after the server accepts all times. Reopen it from the calendar during the rally. A pending upload can be retried without another drive.
+
+Scroll through the full field using the wheel, trackpad or keyboard. Select your yellow time above the list to jump back to your position. Select a driver for their stage times and penalties.
 
 ![Provisional leaderboard highlighting your total and gap](docs/screenshots/leaderboard.png)
 

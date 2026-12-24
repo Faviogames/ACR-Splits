@@ -28,7 +28,12 @@ function showView(view) {
   if (view === "practice") window.practiceUI?.open();
   if(view==='championships')loadChampionships();
   document.querySelectorAll(".view").forEach(node => node.classList.toggle("active", node.id === `view-${view}`));
-  document.querySelectorAll(".nav-item").forEach(node => node.classList.toggle("active", node.dataset.view === view));
+  document.querySelectorAll(".nav-item").forEach(node => {
+    const active=node.dataset.view===view;
+    node.classList.toggle("active",active);
+    if(active)node.setAttribute("aria-current","page");
+    else node.removeAttribute("aria-current");
+  });
 
 }
 let rallySession='',rallySequence=0;

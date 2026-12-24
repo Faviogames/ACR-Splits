@@ -302,17 +302,139 @@ window.practiceUI = (() => {
                              "Cronometraje nativo no disponible. Revisa el servidor y tu sesión de Discord.");
     }
   }
-  // Both the post-finish view and calendar use official totals, including penalties.
+  // Reuse this board after the finish and in the calendar dialog.
   function resultsBoard(parent,id,ev) {
     const account=championshipAccount();
     const head=node("div","directory-bar");
+    const title=node("h2","",tx("Leaderboard","Clasificación"));
+    const count=node("span","result-count");
+    const summary=node("span","pr-caption",tx("Provisional · Penalties included","Provisional · Incluye penalizaciones"));
+    const jump=button("",()=>centerDriver(true),"jump-result");
+    jump.title=tx("Show my row","Ver mi fila");
+    jump.hidden=true;
     const refresh=button(tx("Refresh","Actualizar"),load,"secondary-button");
-    head.append(node("h2","",tx("Leaderboard","Clasificación")),refresh);
-    const summary=node("p","pr-caption",tx("Provisional · Penalties included","Provisional · Incluye penalizaciones"));
+    head.append(title,count,summary,jump,refresh);
     const content=node("div","results-content");
+    content.tabIndex=0;
+    content.setAttribute("role","region");
+    content.setAttribute("aria-label",title.textContent);
     const status=node("p","pr-caption",tx("Loading…","Cargando…"));
     status.setAttribute("role","status");
-    parent.append(head,summary,status,content);
+    parent.append(head,status,content);
+
+    let previous="", centered=false;
+    // Show the visible range even on systems that hide the scrollbar.
+    function updateRange() {
+      const body=content.querySelector("tbody");
+      if(!body)return;
+      const start=content.scrollTop+content.querySelector("thead").offsetHeight;
+      const end=content.scrollTop+content.clientHeight;
+      const drivers=body.querySelectorAll(".driver-row");
+      let first, last;
+      for(const [i,row] of drivers.entries()){
+        if(row.offsetTop>=end)break;
+        if(rowBottom(row)>start){
+          first??=i+1;
+          last=i+1;
+        }
+      }
+      count.textContent=first && (first>1 || last<drivers.length)
+        ? first+"–"+last+" / "+drivers.length : String(drivers.length);
+    }
+    function rowBottom(row) {
+      const next=row.nextElementSibling;
+      return row.offsetTop+row.offsetHeight+(next?.matches(".split-row")?next.offsetHeight:0);
+    }
+    content.addEventListener("scroll",updateRange,{passive:true});
+    new ResizeObserver(updateRange).observe(content);
+    function centerDriver(focus) {
+      const row=content.querySelector(".my-result");
+      if(!row)return;
+      const header=content.querySelector("thead").offsetHeight;
+      const above=Math.floor((content.clientHeight-header-row.offsetHeight)/(2*row.offsetHeight));
+      content.scrollTop=row.offsetTop-header-above*row.offsetHeight;
+      if(focus)content.focus({preventScroll:true});
+      centered=true;
+    }
+    function stageDetails(driver) {
+      const details=node("div","stage-breakdown");
+      details.append(node("strong","",[driver.name,driver.car_name].filter(Boolean).join(" · ")));
+      for(const [index,stage] of (driver.stages||[]).entries()){
+        const split=node("div","");
+        split.append(node("b","",ss((stage.ss||index+1)-1)),node("span","",formatTime(stage.total_ms)));
+        if(stage.penalty_ms>0)split.append(node("small","",
+          tx("Includes +","Incluye +")+formatTime(stage.penalty_ms)+tx(" penalty"," de penalización")));
+        details.append(split);
+      }
+      if(!driver.stages?.length)details.append(node("span","",tx("Stage times unavailable","Sin tiempos por tramo")));
+      return details;
+    }
+    function renderRows(rows) {
+      // Anchor to the first visible competitor when the order changes. Never
+      // send the reader back to their own result on every 30-second refresh.
+      const top=content.scrollTop;
+      const start=top+(content.querySelector("thead")?.offsetHeight||0);
+      const visible=[...content.querySelectorAll(".driver-row")].find(row=>rowBottom(row)>start);
+      const offset=visible ? visible.offsetTop-top : 0;
+      const expanded=new Set([...content.querySelectorAll('[aria-expanded="true"]')].map(b=>b.closest("tr").dataset.driver));
+      const focused=content.contains(document.activeElement) ? document.activeElement.closest("tr")?.dataset.driver : null;
+      const table=node("table","results-table");
+      table.setAttribute("aria-label",title.textContent);
+      const header=table.createTHead().insertRow();
+      for(const text of ["#",tx("Driver","Piloto"),tx("Car","Coche"),"Total",tx("Gap","Diferencia")]){
+        const cell=node("th","",text);
+        cell.scope="col";
+        header.append(cell);
+      }
+      const body=table.createTBody();
+      const first=rows[0]?.total_ms;
+      let anchor,refocus;
+      jump.hidden=true;
+      count.textContent=String(rows.length);
+      for(const driver of rows){
+        const tr=body.insertRow();
+        const key=String(driver.pilot_id||driver.name);
+        tr.dataset.driver=key;
+        if(key===visible?.dataset.driver)anchor=tr;
+        const mine=driver.pilot_id ? driver.pilot_id===state.account.id : driver.name===state.account.name;
+        const total=formatTime(driver.total_ms);
+        const gap=driver.total_ms===first?"—":"+"+formatTime(driver.total_ms-first);
+        tr.className=mine?"driver-row my-result":"driver-row";
+        if(mine){
+          jump.hidden=false;
+          jump.textContent=tx("You","Tú")+" · P"+driver.place+" · "+total+(gap==="—"?"":" · "+gap);
+        }
+        tr.insertCell().textContent=driver.place;
+        const name=tr.insertCell();
+        const toggle=button(driver.name+(mine?tx(" · You"," · Tú"):""),()=>expand(!extra.parentNode),"driver-name");
+        name.append(toggle);
+        if(key===focused)refocus=toggle;
+        const car=tr.insertCell();
+        car.textContent=driver.car_name||"—";
+        car.title=car.textContent;
+        tr.insertCell().textContent=total;
+        tr.insertCell().textContent=gap;
+
+        const extra=node("tr","split-row");
+        const detail=extra.insertCell();
+        detail.colSpan=5;
+        function expand(open) {
+          toggle.setAttribute("aria-expanded",String(open));
+          if(open){
+            if(!detail.firstChild)detail.append(stageDetails(driver));
+            tr.after(extra);
+          } else extra.remove();
+          if(tr.isConnected)updateRange();
+        }
+        expand(expanded.has(key));
+        tr.onclick=e=>{if(!toggle.contains(e.target))toggle.click();};
+      }
+      content.replaceChildren(...(rows.length?[table]:[]));
+      if(!centered && top===0)centerDriver(false);
+      else content.scrollTop=anchor && top>0 ? anchor.offsetTop-offset : top;
+      refocus?.focus({preventScroll:true});
+      updateRange();
+    }
     async function load() {
       if(refresh.disabled || !parent.isConnected || account!==championshipAccount())return;
       refresh.disabled=true;
@@ -322,28 +444,10 @@ window.practiceUI = (() => {
         if(ev && data.event!==ev.id)throw Error();
         const rows=data.standings;
         if(!Array.isArray(rows))throw Error();
-        const table=node("table","results-table");
-        const header=table.createTHead().insertRow();
-        for(const text of ["#",tx("Driver","Piloto"),tx("Total","Total"),tx("Gap","Diferencia")]){
-          const cell=node("th","",text);
-          cell.scope="col";
-          header.append(cell);
-        }
-        const body=table.createTBody();
-        const first=rows[0]?.total_ms;
-        for(const driver of rows){
-          const tr=body.insertRow();
-          const mine=driver.pilot_id ? driver.pilot_id===state.account.id : driver.name===state.account.name;
-          if(mine)tr.className="my-result";
-          tr.insertCell().textContent=driver.place;
-          const name=tr.insertCell();
-          name.append(node("strong","",driver.name+(mine?tx(" · You"," · Tú"):"")));
-          if(driver.car_name)name.append(node("small","",driver.car_name));
-          tr.insertCell().textContent=formatTime(driver.total_ms);
-          tr.insertCell().textContent=driver.total_ms===first?"—":"+"+formatTime(driver.total_ms-first);
-        }
-        content.replaceChildren(...(rows.length?[table]:[]));
+        const key=JSON.stringify(rows);
         status.textContent=rows.length?"":tx("No finishers yet.","Aún no hay llegadas.");
+        if(key!==previous)renderRows(rows);
+        previous=key;
       } catch {
         status.textContent=tx("Could not refresh results. Check your connection and try again.",
           "No se pudo actualizar la clasificación. Comprueba tu conexión y vuelve a intentarlo.");
@@ -557,6 +661,7 @@ window.practiceUI = (() => {
     const complete = done.length===event.stages.length && !pending;
     if(installed && complete && event.native_online){
       window.scrollTo(0,0);
+      top.classList.add("finish-title");
       top.querySelector(".secondary-button")?.remove();
       top.querySelector(".page-intro p").textContent=tx("Rally complete · All times accepted","Rally terminado · Tiempos aceptados");
       const panel=node("section","finish-board");
@@ -590,6 +695,12 @@ window.practiceUI = (() => {
       row.append(node("b","",ss(i)),detail,right);
       board.append(row);
     });
+    if(installed && complete && event.native_online){
+      const details=node("details","personal-stages");
+      details.append(node("summary","",tx("My stages","Mis tramos")+" · "+event.stages[0].car_name+" · "+formatTime(sum)),board);
+      root.append(details);
+      return;
+    }
     root.append(board);
     const actions = node("div","pr-actions");
     let hint, action;
@@ -715,7 +826,7 @@ window.practiceUI = (() => {
     if(installed && !complete){
       actions.classList.add("race-action");
       board.before(actions);
-    } else if(!installed || !event.native_online) root.append(actions);
+    } else root.append(actions);
   }
   async function update(force=false,joined) {
     const n = serial;
