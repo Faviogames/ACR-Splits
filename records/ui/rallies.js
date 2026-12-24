@@ -7,7 +7,7 @@ function rallyDirectory({root, tx, request, node, button, picker, field, stageNa
     month:"short", day:"numeric", hour:"numeric", minute:"2-digit"
   });
   const signedIn = () => state.account?.signed_in && state.account.name_chosen;
-  let resume, version = 0;
+  let resume, version = 0, poll = () => {};
   const website = () => window.chrome?.webview?.postMessage({action:"weekends"});
 
   function invitation(ev, preferred) {
@@ -142,7 +142,7 @@ function rallyDirectory({root, tx, request, node, button, picker, field, stageNa
     const info=node("p","pr-notice");
     info.setAttribute("role","status");
     info.hidden=true;
-    const current=()=>list.isConnected && generation===version && championshipAccount()===session;
+    const current=()=>currentView==="practice" && list.isConnected && generation===version && championshipAccount()===session;
     const fallback=()=> {
       for(const local of data.events.filter(e=>e.native_online)) {
         const item=node("article","grid-entry");
@@ -155,41 +155,49 @@ function rallyDirectory({root, tx, request, node, button, picker, field, stageNa
     list.append(waiting);
     const link=button(tx("Rally website ↗","Web de rallies ↗"),website,"text-button");
     root.append(link);
-    try {
-      const {events}=await request("directory");
-      if (!current()) return;
-      const priority=e=>Date.parse(e.closes_at)<=Date.now()?4:e.finished||e.incident?3:e.status==="approved"?0:
-        Date.parse(e.starts_at)>Date.now()?2:1;
-      events.sort((a,b)=>priority(a)-priority(b)||Date.parse(a.closes_at)-Date.parse(b.closes_at));
-      const rows=events.map(ev=>row(ev,data.events.find(x=>x.championship===ev.id)));
-      list.replaceChildren(...rows);
-      for (const local of data.events.filter(e=>e.native_online && !events.some(ev=>ev.id===e.championship))) {
-        list.append(button(local.title,()=>select(local.id),"secondary-button"));
-      }
-      if (!list.childElementCount) list.append(node("p","pr-empty",
-        tx("No rallies listed yet. If you have a private invitation, open its link.",
-           "Aún no hay rallies. Si tienes una invitación privada, abre su enlace.")));
-      if (joined) {
-        const entry=events.find(e=>e.id===joined);
-        if (entry?.status==="approved") onlineButton({...entry,version:3}).click();
-        else {
-          info.hidden=false;
-          info.textContent=entry?.status==="pending"?tx("Entry requested. Waiting for approval.","Plaza solicitada. Esperando aprobación."):
-            tx("Refresh to check your entry.","Actualiza para comprobar tu inscripción.");
+    let polling=false;
+    async function refresh(background=false) {
+      if(polling || !current())return;
+      polling=true;
+      try {
+        const {events}=await request("directory");
+        if (!current() || (background && (document.querySelector("dialog[open]") || root.contains(document.activeElement)))) return;
+        info.hidden=true;
+        const priority=e=>Date.parse(e.closes_at)<=Date.now()?4:e.finished||e.incident?3:e.status==="approved"?0:
+          Date.parse(e.starts_at)>Date.now()?2:1;
+        events.sort((a,b)=>priority(a)-priority(b)||Date.parse(a.closes_at)-Date.parse(b.closes_at));
+        const rows=events.map(ev=>row(ev,data.events.find(x=>x.championship===ev.id)));
+        list.replaceChildren(...rows);
+        for (const local of data.events.filter(e=>e.native_online && !events.some(ev=>ev.id===e.championship))) {
+          list.append(button(local.title,()=>select(local.id),"secondary-button"));
         }
-      } else if (resume && signedIn()) {
-        const ev=events.find(e=>e.id===resume.id);
-        if (ev && !ev.status) invitation(ev,resume.car);
-        resume=null;
-      }
-    } catch {
-      if (!current()) return;
-      waiting.remove();
-      fallback();
-      info.hidden=false;
-      info.textContent=tx("Can't load online rallies. Check your connection and refresh.",
-        "No se pudieron cargar los rallies. Comprueba tu conexión y actualiza.");
+        if (!list.childElementCount) list.append(node("p","pr-empty",
+          tx("No rallies listed yet. If you have a private invitation, open its link.",
+             "Aún no hay rallies. Si tienes una invitación privada, abre su enlace.")));
+        if (joined && !background) {
+          const entry=events.find(e=>e.id===joined);
+          if (entry?.status==="approved") onlineButton({...entry,version:3}).click();
+          else {
+            info.hidden=false;
+            info.textContent=entry?.status==="pending"?tx("Entry requested. Waiting for approval.","Plaza solicitada. Esperando aprobación."):
+              tx("Refresh to check your entry.","Actualiza para comprobar tu inscripción.");
+          }
+        } else if (resume && signedIn()) {
+          const ev=events.find(e=>e.id===resume.id);
+          if (ev && !ev.status) invitation(ev,resume.car);
+          resume=null;
+        }
+      } catch {
+        if (!current()) return;
+        waiting.remove();
+        if(!background)fallback();
+        info.hidden=false;
+        info.textContent=tx("Can't load online rallies. Check your connection and refresh.",
+          "No se pudieron cargar los rallies. Comprueba tu conexión y actualiza.");
+      } finally { polling=false; }
     }
+    poll=()=>refresh(true);
+    await refresh();
   }
-  return {render};
+  return {render,poll:()=>poll()};
 }

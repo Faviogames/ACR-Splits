@@ -420,7 +420,7 @@ class Engine:
                 status = "waiting_result" if self.recorder.candidate else "recording"
             else:
                 status = "ready" if self.live is not None else "game_closed"
-            return {"app": "ACR MOD RECORDS", "version": "0.8.19", "status": status,
+            return {"app": "ACR MOD RECORDS", "version": "0.8.20", "status": status,
                     "practice": self.practice is not None,
                     "installed_rallies": getattr(self.practice, "mode", None) == "installed",
                     "connected": self.live is not None, "auto_capture": bool(self.settings["auto_capture"]),

@@ -85,7 +85,7 @@ const path=require("node:path");
     await page.locator(".entry-rules input").check();
     await snap("entry");
     await button("Join rally").click();
-    await button("Open rally details").click();
+    await button("Launch game").waitFor();
     assert(!calls.includes("weekend"));
     await page.locator(".pr-summary").waitFor();
     await snap("start");

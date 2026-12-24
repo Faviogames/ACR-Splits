@@ -404,8 +404,14 @@ function render() {
   }
   text("result-local",running?"Guardando en este PC":"Guardado local");
   const [title,description,color] = statuses[state.status] || statuses.attention;
-  text("status-title",title);
-  if(state.practice && currentView==="practice" && state.status==="game_closed" && !state.error){
+  if(!(state.installed_rallies && currentView==="practice" && state.status==="game_closed" && !state.error))text("status-title",title);
+  if(state.installed_rallies && currentView==="practice" && state.status==="game_closed" && !state.error){
+    const es=AppI18n.language==="es";
+    const finished=!!document.querySelector(".finish-board");
+    text("status-title",finished?(es?"Rally terminado":"Rally complete"):"ACR Splits",false);
+    text("status-description",finished?(es?"Clasificación provisional":"Provisional leaderboard"):
+      (es?"Las horas se muestran en tu zona horaria.":"Times shown in your local time zone."),false);
+  }else if(state.practice && currentView==="practice" && state.status==="game_closed" && !state.error){
     text("status-description",AppI18n.language==="es"
       ? "Usa la pantalla de Rallies para iniciar ACR con tu coche y tus tramos."
       : "Launch ACR from Rallies to load your car and stages.",false);

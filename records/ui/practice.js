@@ -393,8 +393,10 @@ window.practiceUI = (() => {
         line(r.car_ready,r.car);
         for(const s of r.roads)line(s.installed,stageName(s.id,s.name));
         if(r.ready){
-          checks.append(node("strong","",tx("Verified calendar · ACR ","Calendario verificado · ACR ")+r.build));
+          checks.append(node("strong","verified",tx("Verified calendar · ACR ","Calendario verificado · ACR ")+r.build));
           enter.disabled=false;
+          // Importing the verified route is reversible and never reserves a start.
+          if(installed && info.closest("dialog")?.open){retry.hidden=true;enter.click();}
         } else {
           const hint=(en,es)=>checks.append(node("p","",tx(en,es)));
           if(installed && ["install","update"].includes(r.setup)){
@@ -429,7 +431,7 @@ window.practiceUI = (() => {
         checks.textContent=errors[error.message]||tx("Check your connection and refresh your entry in Online rallies.",
           "Comprueba tu conexión y actualiza tu inscripción en Rallies en línea.");
       }
-      retry.hidden=!enter.disabled;
+      retry.hidden=!enter.disabled || (installed && !!checks.querySelector(".verified"));
     }
     verify();
   }
@@ -437,6 +439,7 @@ window.practiceUI = (() => {
     return button(ev.version===3?(ev.started?tx("View entry","Ver inscripción"):tx("Prepare rally","Preparar rally")):
       tx("Race online","Correr en línea"),()=>{
       const dialog=node("dialog","");
+      dialog.className="rally-check";
       const info=node("div","",nativeBox || ev.version===3 ? tx(
         "ACR Splits receives stage, car and result IDs, times and penalties. Other drivers can see your name and times. Submit before closing.",
         "ACR Splits recibe los identificadores del tramo, coche y resultado, tiempos y penalizaciones. Los pilotos aprobados ven tu nombre y tus tiempos. Envía antes del cierre.") : tx(
@@ -455,6 +458,7 @@ window.practiceUI = (() => {
           if(installed) open(selected);
           else showView("practice");
         } catch (error) {
+          enter.hidden=false;
           dialog.append(problem);
           if(ev.version===3){
             const text={
@@ -472,10 +476,12 @@ window.practiceUI = (() => {
           enter.disabled=false;
         }
       });
-      if(ev.version===3)info.append(node("p","pr-caption",tx(
+      if(installed) info.textContent=tx("Checking your car and stages uses no start.","Comprobar tu coche y los tramos no consume la salida.");
+      if(!installed && ev.version===3)info.append(node("p","pr-caption",tx(
         "Preparation does not launch ACR. Confirming “Use my start” spends your only attempt. Restarting or retiring ends it.",
         "Preparar no inicia ACR. Confirmar «Usar mi salida» consume tu único intento. Reiniciar o abandonar lo termina.")));
       dialog.append(node("h2","",ev.title),info,button(tx("Cancel","Cancelar"),()=>dialog.close(),"secondary-button"),enter);
+      if(installed && !ev.started)enter.hidden=true;
       if(ev.version===3 && !ev.started)readiness(info,enter,ev);
       dialog.onclose=()=>dialog.remove();
       document.body.append(dialog);
@@ -550,6 +556,7 @@ window.practiceUI = (() => {
     const pending = event.championship && done.find(a=>!a.receipt);
     const complete = done.length===event.stages.length && !pending;
     if(installed && complete && event.native_online){
+      window.scrollTo(0,0);
       top.querySelector(".secondary-button")?.remove();
       top.querySelector(".page-intro p").textContent=tx("Rally complete · All times accepted","Rally terminado · Tiempos aceptados");
       const panel=node("section","finish-board");
@@ -612,6 +619,8 @@ window.practiceUI = (() => {
         if(!event.opens)return perform(tx("Reserving the rally…","Reservando el rally…"),()=>request("weekend",{event:event.id}));
         const dialog=node("dialog","");
         dialog.append(node("h2","",event.stages[0].car_name),node("p","",event.title+" · "+event.stages[0].stage_name),
+          node("p","",tx("ACR Splits receives your stage, car, result IDs, times and penalties. Drivers see your name and times.",
+                         "ACR Splits recibe los identificadores del tramo, coche y resultado, tiempos y penalizaciones. Los pilotos ven tu nombre y tiempos.")),
           node("p","",tx("This spends your only attempt, even if launch fails. No restarts.",
                          "Gastarás tu único intento incluso si falla el inicio. Sin reinicios.")),
           button(tx("Cancel","Cancelar"),()=>dialog.close(),"secondary-button"),
@@ -754,7 +763,7 @@ window.practiceUI = (() => {
   setInterval(()=>{
     if(installed && !selected && currentView==="practice" && !busy && !document.hidden &&
        !document.querySelector("dialog[open]") && !root.contains(document.activeElement)) {
-      directory.render(snapshot ? JSON.parse(snapshot) : {events:[]});
+      directory.poll();
     }
     const box=$("upcoming-rallies");
     if(box && snapshot && currentView==="practice" && !editing && !busy && !document.hidden)
@@ -765,7 +774,7 @@ window.practiceUI = (() => {
     $("practice-nav").hidden = !s.practice;
     if (!s.practice) return;
     const key = championshipAccount();
-    if(installed && initialized && key!==session){
+    if(installed && initialized && key!==session && currentView==="practice"){
       for(const dialog of document.querySelectorAll("dialog[open]:not(#name-dialog)"))dialog.close();
     }
     if (!initialized) {
