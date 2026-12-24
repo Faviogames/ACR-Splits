@@ -409,3 +409,13 @@ dialog { overflow-wrap: anywhere; }
   .topbar { flex-wrap: wrap; min-height: 48px; height: auto; padding-block: 6px; }
   .auto-control { padding-left: 12px; }
 }
+
+/* Rally-only client */
+.rally-app { --sidebar: 0px; }
+.rally-app main { max-width: 1220px; margin: auto; }
+.rally-app .topbar { background: transparent; }
+.rally-app .profile.signed-in::after { content: "▾"; color: var(--muted); }
+.rally-app #engine-error { color: var(--incident); padding: 0 var(--gutter); }
+.rally-app .timing-pref { display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 6px; }
+.rally-app #account-name { padding-right: 26px; }
+.rally-app .timing-pref input { margin: 0; width: 16px; height: 16px; }

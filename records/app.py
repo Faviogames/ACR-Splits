@@ -658,9 +658,14 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as error:
                     return self.send(502, {"error": str(error)})
             return self.send(404, {"error": "Ruta inexistente"})
-        files = {"/rallies.js": "rallies.js", "/practice.js": "practice.js", "/practice.css": "practice.css",
-                 "/": "index.html", "/app.css": "app.css", "/app.js": "app.js", "/i18n.js": "i18n.js",
-                 "/assets/hero.png": "assets/hero.png"}
+        installed = getattr(self.server.engine.practice, "mode", None) == "installed"
+        files = {"/shared.js": "shared.js", "/rallies.js": "rallies.js", "/practice.js": "practice.js",
+                 "/practice.css": "practice.css", "/app.css": "app.css", "/i18n.js": "i18n.js",
+                 "/": "index.html" if installed else "recorder.html"}
+        if installed:
+            files["/driver.js"] = "driver.js"
+        else:
+            files.update({"/app.js": "app.js", "/assets/hero.png": "assets/hero.png"})
         for name in ("tokens.css", "logo.svg", "mark.svg", "course.svg", "archivo.woff2"):
             files["/assets/brand/" + name] = "assets/brand/" + name
         if re.fullmatch(r"/flags/[a-z]{2}\.svg", path):

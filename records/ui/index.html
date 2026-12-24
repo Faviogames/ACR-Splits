@@ -4,73 +4,27 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark"><title>ACR Splits</title>
   <link rel="icon" href="/assets/brand/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/brand/tokens.css"><link rel="stylesheet" href="/app.css">
-  <script src="/i18n.js" defer></script><script src="/app.js" defer></script>
+  <script src="/i18n.js" defer></script><script src="/shared.js" defer></script><script src="/driver.js" defer></script>
   <link rel="stylesheet" href="/practice.css"><script src="/rallies.js" defer></script><script src="/practice.js" defer></script>
 </head>
-<body>
-<svg class="icon-library" aria-hidden="true"><defs>
-  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 1c5-5 9 5 15 0v10c-6 5-10-5-15 0"/></symbol>
-  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M9 2h6m-3 3V2m7 3 2 2m-9 2v5l3 2"/></symbol>
-  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0V3Zm0 2H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4m-5 3v6m-4 0h8"/></symbol>
-  <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3-1 3-3 1-2 3 2 2v3l3 2 1 3h5l1-3 3-1 2-3-2-2V8l-3-2-1-3Z"/><circle cx="11.5" cy="11.5" r="3"/></symbol>
-  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3Z"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
-  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></symbol>
-  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
-  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10m-6-7a9 9 0 1 0 12 0"/></symbol>
-  <symbol id="i-crew" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a7 5 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6m2 3q4 1 4 5"/></symbol>
-</defs></svg>
-<div class="shell">
-  <aside class="sidebar">
-    <a class="brand" href="#" aria-label="ACR Splits"><img src="/assets/brand/mark.svg" alt="ACR Splits" width="32" height="32"></a>
-
-    <nav aria-label="Principal">
-      <button id="practice-nav" hidden class="nav-item" data-view="practice"><svg><use href="#i-trophy"/></svg><span>Rallies</span></button>
-      <button class="nav-item active" data-view="session"><svg><use href="#i-flag"/></svg><span>Sesión</span></button>
-      <button class="nav-item" data-view="history"><svg><use href="#i-clock"/></svg><span>Mis tiempos <b id="history-count">0</b></span></button>
-      <button class="nav-item" data-view="championships"><svg><use href="#i-crew"/></svg><span>Campeonatos</span></button>
-    </nav>
-    <div class="sidebar-bottom"><span class="build">0.8.21</span></div>
-  </aside>
-  <main>
-    <header class="topbar">
-      <div class="connection"><span class="dot" id="connection-dot"></span><span id="connection-label">Conectando…</span></div>
-      <div class="auto-control"><label for="auto-toggle">Captura automática</label><input type="checkbox" role="switch" id="auto-toggle" checked><label class="switch" for="auto-toggle"><span></span></label></div>
-      <div class="topbar-right"><select id="language-select" aria-label="Idioma" title="Idioma"><option value="en">EN</option><option value="es">ES</option></select><button class="icon-button" id="compact-button" title="Alternar ventana compacta" aria-label="Alternar ventana compacta"><svg><use href="#i-expand"/></svg></button><div class="profile"><svg><use href="#i-user"/></svg><span id="player-name">Piloto local</span></div></div>
-    </header>
-    <section id="view-session" class="view active" aria-label="Sesión">
-      <div class="hero"><div class="hero-shade"></div><div class="hero-content"><div class="eyebrow"><span class="country-lines" aria-hidden="true">▰ ▰</span><span id="hero-location">TUS MAPAS. TUS TIEMPOS.</span></div><h1 id="hero-stage">Listos para la salida</h1><p id="hero-car">Abre Assetto Corsa Rally y carga un mapa mod</p></div><span class="hero-caption">IMAGEN CONCEPTUAL</span></div>
-      <div class="content">
-        <article class="result-panel" id="result-panel">
-          <div class="panel-heading"><h2><span class="slashes" aria-hidden="true">//</span><span id="result-heading">ÚLTIMA PASADA</span></h2><div class="result-badges"><span class="badge success" id="result-source"><svg><use href="#i-check"/></svg>Resultado leído del juego</span><span class="badge neutral" id="result-local">Guardado local</span></div></div>
-          <div class="timer" id="main-timer">—<span>:</span>—</div>
-          <div class="timing-breakdown"><div><span>Conducción</span><strong id="raw-time">—</strong></div><div><span>Penalización</span><strong id="penalty-time">—</strong></div><div><span>Tiempo total</span><strong id="total-time">—</strong></div></div>
-          <div class="result-actions"><button class="primary-button" id="publish-button">Publicar resultado<svg><use href="#i-arrow"/></svg></button><button class="text-button" id="export-button" hidden><svg><use href="#i-download"/></svg>Exportar resultado</button></div>
-          <p class="action-note" id="action-note">Guardado en este PC. Tú decides qué compartes.</p>
-        </article>
-        <section class="history-panel"><div class="panel-heading"><h2><span class="slashes" aria-hidden="true">//</span>MIS ÚLTIMAS PASADAS</h2><button class="small-link" data-view="history">Ver todas <span>↗</span></button></div><div id="recent-history"></div></section>
-      </div>
-    </section>
-    <section id="view-practice" class="view interior-view" aria-label="Rallies"></section>
-    <section id="view-championships" class="view interior-view" aria-label="Campeonatos">
-      <div class="page-intro"><div class="eyebrow">INSCRIPCIONES PRIVADAS</div><h1>Campeonatos</h1>
-        <p>Abre el enlace de invitación en la web y usa la misma cuenta de Discord.</p>
-      </div>
-      <div class="result-actions">
-        <button class="primary-button" id="rally-web">Ver en la web</button>
-        <button class="text-button" id="rally-refresh">Actualizar</button>
-      </div>
-      <div id="rally-list" aria-live="polite"></div>
-    </section>
-    <section id="view-history" class="view interior-view" aria-label="Mis tiempos"><div class="page-intro"><div class="eyebrow">CADA PASADA CUENTA</div><h1>Mis tiempos<span>.</span></h1><p>Al llegar a 20 pasadas, conservamos las 10 más recientes y borramos las antiguas de este PC. Tus récords online permanecen.</p></div><div class="filter-bar"><label>Buscar tramo o coche<input type="search" id="history-search" placeholder="Paleohori, Skoda…"></label><span class="subtle" id="history-summary"></span></div><section class="history-panel"><div id="all-history"></div></section></section>
-    <footer class="statusbar"><div><span class="dot" id="status-dot"></span><strong id="status-title">Preparando la sesión</strong><span class="status-divider"></span><span id="status-description">Tus resultados se guardan en este PC.</span></div><button class="icon-button" id="exit-button" aria-label="Cerrar aplicación" title="Guardar y cerrar"><svg><use href="#i-power"/></svg></button></footer>
-  </main>
-</div>
+<body class="rally-app">
+<main>
+  <header class="topbar">
+    <img src="/assets/brand/logo.svg" alt="ACR Splits" width="156" height="26">
+    <div class="topbar-right"><select id="language-select" aria-label="Idioma" title="Idioma"><option value="en">EN</option><option value="es">ES</option></select>
+      <button class="profile" type="button" disabled><span id="player-name"></span></button>
+    </div>
+  </header>
+  <p id="engine-error" role="alert" hidden></p>
+  <section id="view-practice" class="view active interior-view" aria-label="Rallies"></section>
+</main>
 <div id="toast" role="status" aria-live="polite"></div>
-<dialog id="publish-dialog"><button class="dialog-close" aria-label="Cerrar">×</button><span class="eyebrow">ACR Splits</span><h2 id="publish-title">Enviar tu pasada</h2><p id="publish-description">Compartirás tu nombre de piloto, tramo, coche y tiempos con ACR Splits. La traza compacta se guardará de forma privada en Supabase para revisarla. El servidor comprobará la trazada y publicará el resultado automáticamente si pasa los controles. Los casos dudosos quedan pendientes con un motivo.</p><button class="primary-button" id="dialog-ok">Enviar pasada</button></dialog>
-<dialog id="name-dialog" aria-labelledby="name-title"><button class="name-close dialog-close" aria-label="Elegir nombre más tarde">×</button><span class="eyebrow">TU IDENTIDAD EN PISTA</span><h2 id="name-title">Elige tu nombre de piloto.</h2><p>Aparecerá junto a tus récords. Solo puedes elegirlo una vez y queda vinculado a tu cuenta de Discord, también si cambias de PC.</p><form id="name-form"><label for="pilot-name">Nombre de piloto</label><input id="pilot-name" name="name" minlength="2" maxlength="32" required autocomplete="off" spellcheck="false" aria-describedby="name-help name-error"><p id="name-help">De 2 a 32 caracteres. Empieza con una letra. Puedes usar letras, números, espacios, punto, guion y guion bajo.</p><label class="name-confirm"><input type="checkbox" id="name-confirm" required>He revisado el nombre y entiendo que no podré cambiarlo.</label><p id="name-error" role="alert"></p><button class="primary-button" id="save-name" type="submit">Guardar nombre definitivo</button></form><button id="name-logout" type="button" class="secondary-button">Cerrar sesión de Discord</button></dialog>
+<dialog id="driver-account" aria-labelledby="account-name">
+  <button class="dialog-close" aria-label="Cerrar">×</button>
+  <h2 id="account-name"></h2>
+  <label class="timing-pref"><input id="timing-pref" type="checkbox">Cronometraje automático</label>
+  <p>Necesario para registrar tus tiempos en el rally.</p>
+  <button class="secondary-button" id="account-logout">Cerrar sesión de Discord</button>
+</dialog>
+<dialog id="name-dialog" aria-labelledby="name-title"><button class="name-close dialog-close" aria-label="Elegir nombre más tarde">×</button><h2 id="name-title">Elige tu nombre de piloto.</h2><p>Este nombre aparecerá en la clasificación y quedará vinculado a tu cuenta de Discord.</p><form id="name-form"><label for="pilot-name">Nombre de piloto</label><input id="pilot-name" name="name" minlength="2" maxlength="32" required autocomplete="off" spellcheck="false" aria-describedby="name-help name-error"><p id="name-help">De 2 a 32 caracteres. Empieza con una letra. Puedes usar letras, números, espacios, punto, guion y guion bajo.</p><label class="name-confirm"><input type="checkbox" id="name-confirm" required>He revisado el nombre y entiendo que no podré cambiarlo.</label><p id="name-error" role="alert"></p><button class="primary-button" id="save-name" type="submit">Guardar nombre definitivo</button></form><button id="name-logout" type="button" class="secondary-button">Cerrar sesión de Discord</button></dialog>
 </body></html>
-
-
-

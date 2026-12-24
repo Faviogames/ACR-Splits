@@ -861,6 +861,11 @@ window.practiceUI = (() => {
       directory.render({events:[]});
       return;
     }
+    if(installed) {
+      root.replaceChildren(node("p","pr-caption",tx("Loading…","Cargando…")));
+      await update(true,joined);
+      return;
+    }
     heading("Rallies",tx("Checking access…","Comprobando acceso…"));
     try {
       // A website outage must not hide queued results or block Supabase retries.
@@ -882,7 +887,7 @@ window.practiceUI = (() => {
   },30000);
   function sync(s) {
     installed=!!s.installed_rallies;
-    $("practice-nav").hidden = !s.practice;
+    if(!installed)$("practice-nav").hidden = !s.practice;
     if (!s.practice) return;
     const key = championshipAccount();
     if(installed && initialized && key!==session && currentView==="practice"){
@@ -892,7 +897,8 @@ window.practiceUI = (() => {
       initialized = true;
       if(!installed)document.title = "ACR Splits · Rally practice";
       session = key;
-      showView("practice");
+      if(installed)open();
+      else showView("practice");
     } else if (key!==session && currentView==="practice" && !busy) {
       const samePilot=JSON.parse(session)[0]===state.account?.id;
       session = key;

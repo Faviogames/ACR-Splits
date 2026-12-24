@@ -2,6 +2,9 @@
 const AppI18n=(()=>{
   let language='en';
   const pairs={
+    'Este nombre aparecerá en la clasificación y quedará vinculado a tu cuenta de Discord.':'This name will appear on the leaderboard and stay linked to your Discord account.',
+    'Cronometraje automático':'Automatic timing',
+    'Necesario para registrar tus tiempos en el rally.':'Required to record your rally times.',
     'Entrar en sala':'Enter lobby','Estoy listo':'Ready','Cancelar listo':'Not ready','Salir de la sala':'Leave lobby',
     'Hora de salida alcanzada':'Start time reached','Salida en':'Starts in','Listo':'Ready','listos':'ready',
     'En sala':'In lobby','Fuera de sala':'Away','Solo lectura':'Read only','Mantén esta sala abierta.':'Keep this lobby open.',
