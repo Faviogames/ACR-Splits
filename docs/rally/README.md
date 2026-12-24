@@ -2,16 +2,23 @@
 
 Install [ACR-Splits-Setup.exe](https://github.com/Faviogames/ACR-Splits/releases/latest/download/ACR-Splits-Setup.exe) on Windows. ACR Splits 0.8.19 includes the launcher and rally add-on. You need Steam, Assetto Corsa Rally build 26756580 and the listed Contour stages. No separate Quick Drive download is needed.
 
-## Driver workflow
+## Driver workflow in 0.8.20
 
-1. Open [Rallies](https://acrsplits.online/#/weekends) or a rally link, choose an eligible car and enter. Wait for approval if required.
-2. Sign in on the PC with the same account. Open **Rallies**. New approved entries appear automatically. **Online rallies** refreshes the full list.
-3. Choose **Prepare rally**. If prompted, close ACR and choose **Set up rally add-on** or **Update rally add-on**. Review the files before approving. The included unsigned UE4SS runtime loads with ACR. A compatible installation is reused. Setup refuses to overwrite unrecognized files. Install missing stages separately and choose **Check again**.
-4. Choose **Open rally details**. Review the stage clocks, conditions and deadline. Reopen the online entry if you changed cars. Preparation and cancelling the confirmation do not reserve a start.
-5. Start Steam, close ACR, enable capture and confirm **Use my start** when ready. A reservation can consume the sole attempt even if ACR fails to launch. Use **Next Stage** in the game through the finish. Restarting or retiring ends the attempt.
-6. Keep the recorder running. Verify each accepted stage before the deadline. A pending time stays on this PC and retries in order. **Retry submission** reuses the saved time. Provisional standings include game penalties and class positions.
+1. Open **Rallies**. The calendar shows open events before sign-in. For a private rally, use the invitation link and the same Discord account on your PC.
+2. Choose an eligible car, review the stage list and rules, and **Join rally** or **Request entry**. Wait for approval if required. **Refresh** checks immediately. The calendar also checks periodically while idle. Change cars before the start and prepare again.
+3. **Prepare rally** checks the route, car and add-on. This happens automatically after instant entry. Close ACR for setup. Review the proposed files before approving the included unsigned UE4SS runtime, which loads with ACR. Compatible installations are reused. Setup refuses to overwrite unrecognized files. Install missing Contour stages separately and choose **Check again**.
+4. Review the verified car, stage clocks, conditions and local deadline. Open Steam, close ACR, enable automatic capture and choose **Launch game**. Preparation and cancelling the dialog do not reserve a start.
+5. Confirm **Use my start** when ready. This can consume the only attempt even if launch fails. Choose **Next Stage** inside the game. Restarting or retiring ends the attempt.
+6. Leave Splits running. Pending times stay on this PC and retry in order. **Retry submission** reuses the saved time. Submit before closing.
+7. Compare registered drivers on **Leaderboard** in the calendar or in the rally. It opens automatically once all stage receipts arrive. Totals include penalties. The gap is relative to first place. Results are provisional and refresh every 30 seconds while visible. ACR may show an AI opponent in its own results.
 
-ACR generates an AI crew in its own results. Compare registered drivers under **Standings** in ACR Splits.
+[Choose a car](../screenshots/entry.png) · [Ready to launch](../screenshots/start.png) · [Results](../screenshots/leaderboard.png)
+
+## Desktop UI checks
+
+Run `node integration/check-rallies.cjs` with Playwright and Edge. The test uses local UI files, fictional profiles and simulated race states. Set `SCREENSHOTS` to an existing directory for English and Spanish examples. No live login or game launch is needed.
+
+The local bridge sends version 3 list and detail reads to the existing rally service. Registration uses the signed-in account with an explicit car and acceptance. The server controls availability and eligibility. Only the separate confirmed launch can reserve an attempt. The internal executable name stays compatible with older updaters and shortcuts. New shortcuts and window titles use ACR Splits.
 
 ## Building the launcher
 

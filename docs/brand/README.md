@@ -58,4 +58,6 @@ Write the next useful action in the driver's language. “Open Steam, then try a
 
 ## Website handoff
 
+The [responsive header and rally invitation](website.html) use the same SVGs and local font as the desktop. Open the file directly in a browser. Package the source kit from the repository root with `git archive --format=zip --output=ACR-Splits-brand.zip HEAD docs/brand records/ui/assets/brand`. The directory structure keeps the specimen and website example functional offline.
+
 Copy the complete `records/ui/assets/brand` directory into the site's static assets. Serve the CSS and WOFF2 together. Use `logo.svg` with alt text “ACR Splits”, use `mark.svg` as the favicon and load `tokens.css` once. Leave the SVG paths untouched. Use the same assets for announcements and installer artwork. Verify both languages, keyboard navigation, narrow layouts and offline font loading before shipping.
