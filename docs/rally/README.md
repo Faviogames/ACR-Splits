@@ -2,7 +2,7 @@
 
 Install [ACR-Splits-Setup.exe](https://github.com/Faviogames/ACR-Splits/releases/latest/download/ACR-Splits-Setup.exe) on Windows. ACR Splits 0.8.19 includes the launcher and rally add-on. You need Steam, Assetto Corsa Rally build 26756580 and the listed Contour stages. No separate Quick Drive download is needed.
 
-## Driver workflow in 0.8.20
+## Driver workflow in 0.8.21
 
 1. Open **Rallies**. The calendar shows open events before sign-in. For a private rally, use the invitation link and the same Discord account on your PC.
 2. Choose an eligible car, review the stage list and rules, and **Join rally** or **Request entry**. Wait for approval if required. **Refresh** checks immediately. The calendar also checks periodically while idle. Change cars before the start and prepare again.
@@ -14,9 +14,15 @@ Install [ACR-Splits-Setup.exe](https://github.com/Faviogames/ACR-Splits/releases
 
 [Choose a car](../screenshots/entry.png) · [Ready to launch](../screenshots/start.png) · [Results](../screenshots/leaderboard.png)
 
+## Read a long leaderboard
+
+The first view centers your result when available. The counter shows the visible range and field size. Scroll inside the table to see the whole field without changing pages. With the table focused, use Page Up, Page Down, Home or End. The header and personal time stay visible. Select your time to return to your row.
+
+Select a driver or focus their name and press Enter to toggle stage totals and any included penalties. Select **My stages** below the table for your own itinerary and individual receipts. Refresh keeps the first visible driver in place when possible.
+
 ## Desktop UI checks
 
-Run `node integration/check-rallies.cjs` with Playwright and Edge. The test uses local UI files, fictional profiles and simulated race states. Set `SCREENSHOTS` to an existing directory for English and Spanish examples. No live login or game launch is needed.
+Run `node integration/check-rallies.cjs` with Playwright and Edge. The test uses local UI files, fictional profiles and simulated race states. Set `SCREENSHOTS` to an existing directory for English and Spanish examples. No live login or game launch is needed. Run `node integration/check-density.cjs` to exercise 12, 24, 50 and 100 drivers at five window sizes, scrolling, stage details and rank changes. Run this second test last when regenerating the screenshots.
 
 The local bridge sends version 3 list and detail reads to the existing rally service. Registration uses the signed-in account with an explicit car and acceptance. The server controls availability and eligibility. Only the separate confirmed launch can reserve an attempt. The internal executable name stays compatible with older updaters and shortcuts. New shortcuts and window titles use ACR Splits.
 
