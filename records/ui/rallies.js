@@ -40,7 +40,7 @@ function rallyDirectory({root, tx, request, node, button, picker, field, stageNa
         const initial = cars.find(c=>c.id===preferred)?.id || d.mine?.car || cars[0].id;
         const consent = node("input","");
         consent.type = "checkbox";
-        const car = picker(cars, initial, () => { consent.checked=false; validate(); });
+        const car = picker(cars, initial, () => {});
         content.append(field(tx("Choose your car","Elige tu coche"),car));
         if (!signedIn()) {
           content.append(button(state.account?.signed_in ? tx("Choose pilot name","Elegir nombre") :
@@ -78,6 +78,7 @@ function rallyDirectory({root, tx, request, node, button, picker, field, stageNa
         function validate() {
           submit.disabled = !consent.checked || !car.value || car.value===d.mine?.car;
         }
+        car.onchange = () => { consent.checked=false; validate(); };
         consent.onchange = validate;
         validate();
         content.append(rules,submit,problem);

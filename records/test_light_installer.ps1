@@ -77,7 +77,8 @@ try {
   Assert-Data $failure $before
   Assert-True ((Get-Content "$failure\current.txt" -Raw).Trim() -eq '0.8.6') 'Failed update replaced active version'
   Assert-True (Test-Path "$failure\versions\0.8.6\ACR LAPS ONLINE.exe") 'Failed update removed previous app'
-  Assert-True ($shell.CreateShortcut("$failure\test-shortcuts\ACR Splits.lnk").TargetPath -eq "$failure\previous.exe") 'Failed update changed shortcuts'
+  Assert-True ($shell.CreateShortcut("$failure\test-shortcuts\ACR LAPS ONLINE.lnk").TargetPath -eq "$failure\previous.exe") 'Failed update changed shortcuts'
+  Assert-True (-not (Test-Path "$failure\test-shortcuts\ACR Splits.lnk")) 'Failed update published a new shortcut'
   $checks.Add('failed version publication leaves previous version/data usable')
   $newer=Join-Path $testPath 'newer';Data-Fixture $newer;$before=Data-Hashes $newer
   '9.9.9' | Set-Content "$newer\current.txt"

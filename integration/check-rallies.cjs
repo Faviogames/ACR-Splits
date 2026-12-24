@@ -22,20 +22,21 @@ const path=require("node:path");
       stages,attempts:[],native_online:true,joined:true};
     const state={language:"en",history:[],status:"game_closed",auto_capture:true,practice:true,installed_rallies:true,account};
     const local=[], calls=[];
+    let missing=false, pending=false;
     function practice(body){
       calls.push(body.op);
       switch(body.op){
         case "permissions":return {launcher:true};
         case "overview":return {events:local};
         case "directory":return {events};
-        case "invitation":return {event:base.id,stages,closes:base.closes_at,cars:{
+        case "invitation":return {event:base.id,approval:base.approval,stages,closes:base.closes_at,cars:{
           Skoda:{category:"Rally2",name:"Škoda Fabia RS Rally2"},Hyundai:{category:"Rally2",name:stages[0].car_name}}};
         case "register":
           assert.deepEqual(body,{op:"register",account:"fixture",code:"code",car:"Hyundai",accepted:true});
-          Object.assign(base,{status:"approved",car:stages[0].car_name});
+          Object.assign(base,{status:pending?"pending":"approved",car:stages[0].car_name});
           return {registered:true};
-        case "check_invitation":return {adapter:true,ready:true,car_ready:true,car:base.car,build:"26756580",
-          roads:stages.map(s=>({installed:true,id:s.stage,name:s.stage_name}))};
+        case "check_invitation":return {adapter:true,ready:!missing,car_ready:true,car:base.car,build:"26756580",
+          roads:stages.map(s=>({installed:!missing,id:s.stage,name:s.stage_name}))};
         case "enter_invitation":local.push(event);return {event:event.id};
         case "weekend":
           assert.equal(body.event,event.id);
@@ -115,6 +116,37 @@ const path=require("node:path");
     await page.selectOption("#language-select","es");
     await page.getByText("Cam Vega · Tú").waitFor();
     await snap("clasificacion");
+    // Guest selection should survive the external Discord sign-in round trip.
+    local.length=0;
+    event.attempts=[];
+    Object.assign(base,{started:false,finished:false,status:null,approval:true,car:null});
+    state.language="en";
+    state.account={signed_in:false};
+    await page.addInitScript(()=>{
+      window.chrome.webview={postMessage(){},addEventListener(){},removeEventListener(){}};
+    });
+    await page.reload();
+    await button("Choose car").click();
+    await page.locator("dialog select").selectOption("Hyundai");
+    await page.locator("dialog").getByRole("button",{name:"Sign in with Discord"}).click();
+    state.account=account;
+    await button("Request entry").waitFor();
+    assert.equal(await page.locator("dialog select").inputValue(),"Hyundai");
+    pending=true;
+    await page.locator(".entry-rules input").check();
+    await button("Request entry").click();
+    await page.getByText("Awaiting approval",{exact:true}).waitFor();
+    assert.equal(await button("Launch game").count(),0);
+    missing=true;
+    base.status="approved";
+    await button("Refresh").click();
+    await button("Prepare rally").click();
+    await button("Check again").waitFor();
+    assert.equal(calls.filter(c=>c==="enter_invitation").length,1);
+    missing=false;
+    await button("Check again").click();
+    await button("Launch game").waitFor();
+    assert.equal(calls.filter(c=>c==="weekend").length,1);
     assert.deepEqual(errors,[]);
     console.log("PASS: bilingual calendar, registration, preparation, single start, pending result and leaderboard");
   } finally {await browser.close();}
