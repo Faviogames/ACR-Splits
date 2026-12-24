@@ -123,7 +123,7 @@ function enterRace(ev){
       hint.textContent=label+' · '+ev.car+' · '+explain;
       action.hidden=!(open||(running&&result.local==='saved'));
       action.textContent=open?tr('Tomar salida · 1 intento','Start · 1 attempt'):tr('Enviar al rally','Submit to rally');
-      if(open&&state?.practice){
+      if(open&&state?.practice&&!state.installed_rallies){
         action.hidden=true;
         hint.textContent=tr('Usa la app estándar para tomar la salida de un tramo programado.','Use the standard app to start a scheduled stage.');
       }
@@ -308,7 +308,7 @@ async function loadChampionships(){
       const rules=document.createElement('p');
       rules.textContent=ev.rules;
       section.append(heading,line,rules);
-      if(state?.practice && ev.status==="approved" && ev.rally_protocol===1){
+      if(state?.practice && !state.installed_rallies && ev.status==="approved" && ev.rally_protocol===1){
         section.append(window.practiceUI.onlineButton(ev));
       }
       if(!ev.closed&&(ev.manage||ev.status==='approved')){

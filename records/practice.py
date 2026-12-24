@@ -4,6 +4,8 @@ import json
 import os
 import re
 import sqlite3
+import time
+from pathlib import Path
 import threading
 from datetime import datetime, timezone
 import uuid
@@ -14,6 +16,8 @@ from records.quick_drive import PracticeError, QuickDrive, require
 
 def configured(engine):
     mode = os.environ.get("ACR_SPLITS_PRACTICE")
+    if mode == "installed":
+        return Practice(engine, mode, QuickDrive(""))
     if mode in ("organizer", "driver", "discord"):
         return Practice(engine, mode, QuickDrive(os.environ.get("ACR_QUICK_DRIVE", "")))
     return None
@@ -54,6 +58,21 @@ class Practice:
             # A restart cannot grant a fresh launch or attach a later drive.
             db.execute("UPDATE starts SET state='interrupted' WHERE state IN ('launching','ready')")
 
+    def load_launcher(self):
+        """Only the native file picker can save a launcher location."""
+        try:
+            path = Path((self.engine.data / "quick-drive.txt").read_text("utf-8-sig").strip())
+            valid = (path.is_absolute() and not str(path).startswith("\\\\")
+                     and path.name.casefold() == "quick drive.exe" and path.is_file())
+        except (OSError, ValueError):
+            valid = False
+        self.launcher = QuickDrive(path if valid else "")
+        return valid
+
+    def active_start(self):
+        with self.transaction() as db:
+            return bool(db.execute("SELECT 1 FROM starts WHERE state IN ('launching','ready','driving')").fetchone())
+
     def invitation(self, pilot, event):
         with self.transaction() as db:
             return bool(db.execute("""SELECT 1 FROM invitations JOIN linked USING(rally)
@@ -80,14 +99,14 @@ class Practice:
 
     def pilot(self):
         account = self.engine.online.status()
-        if self.mode != "discord" and not account.get("signed_in"):
+        if self.mode not in ("discord", "installed") and not account.get("signed_in"):
             return "local-pilot"
         require(account.get("signed_in") and account.get("id") and account.get("name_chosen"), "login")
         return "discord-" + account["id"]
 
     def organizer(self):
         pilot = self.pilot()
-        if self.mode == "driver":
+        if self.mode in ("driver", "installed"):
             return False
         if pilot == "local-pilot":
             return self.mode == "organizer"
@@ -601,6 +620,16 @@ class Practice:
                   "create": {"title", "car", "stages"}, "join": {"event"}, "start": {"event", "ss"},
                   "start_auto": {"event", "ss"}, "retire": {"event", "ss"}, "preview": {"title", "car", "stages"}, "status": {"event"}}
         require(op in fields and set(body) == fields[op] | {"op"})
+        if self.mode == "installed":
+            require(op in ("permissions", "overview", "invited_events", "check_invitation", "enter_invitation",
+                           "weekend", "standings", "sync", "retire", "status", "live"), "forbidden")
+            if op == "permissions":
+                return {"organizer": False, "launcher": self.load_launcher()}
+            if op == "weekend":
+                with self.engine.race_lock:
+                    scheduled = self.engine.race_ticket
+                    require(not scheduled or time.monotonic() >= scheduled[1], "busy")
+                    return self.start(body["event"], 1, weekend=True)
         if op == "invited_events":
             return self.invited_events()
         if op == "check_invitation":

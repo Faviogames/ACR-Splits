@@ -5,6 +5,7 @@ window.practiceUI = (() => {
   const tx = (en, es) => AppI18n.language === "es" ? es : en;
   const request = (op, args = {}) => api("/api/practice", {op, ...args});
   let organizer = false, editing = false, busy = false, initialized = false;
+  let installed=false, launcherReady=false;
   let selected = "", session = "", snapshot = "", serial = 0, cache = null, draft;
   const options = {
     launching:["Launching","Abriendo"], ready:["Service park","Asistencia"],
@@ -278,8 +279,8 @@ window.practiceUI = (() => {
     const {box,content}=resultsDialog(tx("Online Rally Weekends","Rallies en línea"));
     content.textContent=tx("Checking your entries…","Consultando tus inscripciones…");
     try {
-      const [fresh,legacy]=await Promise.allSettled([request("invited_events"),request("native_events")]);
-      if(fresh.status==="rejected" && legacy.status==="rejected") throw Error("server");
+      const [fresh,legacy]=await Promise.allSettled([request("invited_events"),installed?Promise.resolve({events:[]}):request("native_events")]);
+      if(fresh.status==="rejected" && (installed || legacy.status==="rejected")) throw Error("server");
       const list={events:[...(fresh.value?.events||[]),...(legacy.value?.events||[])]};
       content.textContent=list.events.length ? "" : tx("No approved seats yet.","Aún no tienes plazas confirmadas.");
       if(fresh.status==="rejected") content.append(node("p","pr-error",tx(
@@ -423,6 +424,14 @@ window.practiceUI = (() => {
         ? tx("One attempt per stage. Times and route samples go to ACR Splits.","Un intento por tramo. Tiempos y muestras de ruta se envían a ACR Splits.")
         : !event && !data.local ? tx("Invitations","Invitaciones")
         : tx("One attempt per stage. Results stay on this PC.","Un intento por tramo. Los resultados se guardan en este PC.")),!!event?.championship||(!event&&!data.local));
+    if(installed){
+      top.append(button(tx("Rally website","Web de rallies"),()=>window.chrome?.webview?.postMessage({action:"weekends"}),"secondary-button"));
+      top.append(button(launcherReady?tx("Change Quick Drive","Cambiar Quick Drive"):tx("Locate Quick Drive","Buscar Quick Drive"),
+        ()=>window.chrome?.webview?.postMessage({action:"chooseQuickDrive"}),launcherReady?"secondary-button":"primary-button"));
+      if(!launcherReady)root.append(node("p","pr-caption",tx(
+        "Select your trusted Quick Drive.exe with Rally Weekend support before preparing a rally.",
+        "Selecciona tu Quick Drive.exe de confianza compatible con Rally Weekend antes de preparar el rally.")));
+    }
     if(!data.local) top.append(button(tx("Online rallies","Rallies en línea"),nativeList,"secondary-button"));
     if(event?.native_online) top.append(button(tx("Standings","Clasificación"),()=>standings(event.id),"secondary-button"));
     else if(event?.championship) top.append(button(tx("View on website","Ver en la web"),()=>$("rally-web").click(),"secondary-button"));
@@ -624,15 +633,22 @@ window.practiceUI = (() => {
   async function open() {
     if (busy) return;
     const n = ++serial;
+    session=championshipAccount();
     organizer = false;
     snapshot = "";
     editing = false;
+    if(installed && (!state?.account?.signed_in || !state.account.name_chosen)){
+      const top=heading(tx("My rallies","Mis rallies"),tx("Use the same Discord account as on the website.","Usa la misma cuenta de Discord que en la web."),true);
+      top.append(button(state?.account?.signed_in?tx("Choose pilot name","Elegir nombre"):tx("Sign in with Discord","Entrar con Discord"),accountAction));
+      return;
+    }
     heading("Rallies",tx("Checking access…","Comprobando acceso…"));
     try {
       // A website outage must not hide queued results or block Supabase retries.
       const access = await request("permissions").catch(()=>({organizer:false}));
       if(n!==serial)return;
       organizer = access.organizer;
+      launcherReady = access.launcher===true;
       await update(true);
     } catch(e) {if(n===serial)failure(e.message);}
   }
@@ -642,12 +658,17 @@ window.practiceUI = (() => {
     if(box && snapshot && currentView==="practice" && !editing && !busy && !document.hidden)
       upcoming(box,JSON.parse(snapshot));
   },30000);
+  window.chrome?.webview?.addEventListener?.("message",event=>{
+    if(event.data?.action==="launcherSelected" && currentView==="practice")open();
+  });
   function sync(s) {
+    installed=!!s.installed_rallies;
     $("practice-nav").hidden = !s.practice;
     if (!s.practice) return;
     const key = championshipAccount();
     if (!initialized) {
       initialized = true;
+      if(installed){session=key;return;}
       document.title = "ACR Splits · Rally practice";
       const brand = document.querySelector(".brand");
       brand.classList.add("pr-brand");

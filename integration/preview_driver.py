@@ -72,6 +72,7 @@ def main():
     parser.add_argument("launcher",type=Path)
     parser.add_argument("--driver",choices=(0,1,2),type=int,default=0)
     parser.add_argument("--open",action="store_true")
+    parser.add_argument("--installed",action="store_true",help="Rehearse the standard Windows client mode")
     args=parser.parse_args()
     data=Path(os.environ["LOCALAPPDATA"])/"ACRSplits"/("WeekendPreview"+str(args.driver))
     if PORT != 4318:
@@ -84,7 +85,9 @@ def main():
     os.environ.pop("ACR_SPLITS_PRACTICE",None)
     engine=Engine(data)
     engine.online=Preview(args.driver)
-    engine.practice=Practice(engine,"driver",QuickDrive(args.launcher.resolve()))
+    if args.installed:
+        (data/"quick-drive.txt").write_text(str(args.launcher.resolve()),encoding="utf8")
+    engine.practice=Practice(engine,"installed" if args.installed else "driver",QuickDrive(args.launcher.resolve()))
     server=AppServer(("127.0.0.1",0),engine)
     server.RequestHandlerClass=PreviewHandler
     runtime=data/"runtime.json"

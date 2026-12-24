@@ -19,6 +19,7 @@ assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
    if(process.env.SCREENSHOTS)await page.screenshot({path:path.join(process.env.SCREENSHOTS,name+'.png')});
   };
   await page.goto(origin+'/#'+token);
+  await page.locator('#practice-nav').click();
   await page.locator('#upcoming-rallies button').first().click();
   await page.getByText(/Verified calendar/).waitFor();
   await capture('check-en');

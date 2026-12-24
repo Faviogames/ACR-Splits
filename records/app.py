@@ -420,8 +420,9 @@ class Engine:
                 status = "waiting_result" if self.recorder.candidate else "recording"
             else:
                 status = "ready" if self.live is not None else "game_closed"
-            return {"app": "ACR MOD RECORDS", "version": "0.8.17", "status": status,
+            return {"app": "ACR MOD RECORDS", "version": "0.8.18", "status": status,
                     "practice": self.practice is not None,
+                    "installed_rallies": getattr(self.practice, "mode", None) == "installed",
                     "connected": self.live is not None, "auto_capture": bool(self.settings["auto_capture"]),
                     "language": self.settings["language"],
                     "error": self.error, "live": None if self.live is None else {
@@ -469,7 +470,10 @@ class Engine:
             with self.lock:
                 if op == "start":
                     if self.practice is not None:
-                        raise ValueError("practice_client")
+                        if getattr(self.practice, "mode", None) != "installed":
+                            raise ValueError("practice_client")
+                        if self.practice.active_start():
+                            raise ValueError("busy")
                     if (not self.settings["auto_capture"] or not self.report or self.error
                             or not self.live or self.live.get("clock_ms") != 0 or self.recorder.active):
                         raise ValueError("grid")
