@@ -64,16 +64,9 @@
 .rally-banner, .directory-bar, .grid-entry, .entry-controls {
   display: flex; align-items: center; gap: 10px;
 }
-.rally-banner {
-  padding: 10px 14px; margin-bottom: 10px;
-  color: var(--ink); border-radius: 10px;
-  background: var(--signal) url("/assets/brand/course.svg") 50% 56% / 200px auto no-repeat;
-}
+.rally-banner { justify-content: space-between; margin: 4px 0 12px; }
 .rally-banner h1 { font-size: 24px; font-weight: 850; margin: 0; }
-.rally-count { background: #10141618; padding: 3px 7px; border-radius: 5px; font: 700 13px var(--type); }
-.rally-banner .text-button { margin-left: auto; color: inherit; }
-.rally-banner .secondary-button { color: var(--paper); background: var(--ink); border-color: transparent; }
-.rally-banner button:focus-visible { outline-color: var(--ink); }
+.entry-body .text-button { color: var(--signal); padding: 0; margin-left: 10px; }
 .directory-bar { justify-content: space-between; }
 .directory-bar h2, .grid-entry h2 { font-size: 16px; font-weight: 750; letter-spacing: -.015em; margin: 0; }
 .directory { display: grid; gap: 6px; }
@@ -90,7 +83,7 @@
 
 .entry-controls button { padding-inline: 10px; font-size: 13px; white-space: nowrap; }
 .entry-controls .text-button { padding-inline: 4px; }
-.directory:has(.entry-controls :nth-child(2)) .entry-controls { flex-basis: 330px; }
+.directory:has(.entry-controls :nth-child(2)) .entry-controls { flex-basis: 258px; }
 @media (max-width: 1000px) {
   .entry-meta { flex-basis: 168px; }
   .entry-controls { flex-wrap: wrap; }
@@ -98,7 +91,6 @@
 @media (max-width: 820px) {
   .grid-entry { flex-wrap: wrap; }
   .entry-body { flex-basis: 50%; }
-  .rally-banner { background-image: none; }
 }
 .entry-dialog { max-width: 540px; }
 .entry-dialog h2, dialog h2 { margin-top: 0; }
@@ -119,9 +111,9 @@
 }
 .race-action p { color: var(--paper); }
 /* Keep the heading, personal time and controls outside the scrolling rows. */
-.finish-title .page-intro { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.finish-title .page-intro p { margin-left: auto; }
-.finish-title .page-intro h1 { margin: 0; }
+.rally-app .pr-top .page-intro { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.rally-app .pr-top .page-intro p:empty { display: none; }
+.rally-app .pr-top .page-intro h1 { margin: 0; }
 .results-dialog { max-width: 960px; padding: 16px; }
 .results-dialog > h2 { margin: 0 0 8px; }
 .finish-board, .results-dialog, .personal-stages { font-variant-numeric: tabular-nums; }
@@ -137,7 +129,7 @@
 .jump-result:hover { background: #48421c; }
 .results-content {
   position: relative;
-  --available: max(160px, 100dvh - 222px);
+  --available: max(160px, 100dvh - 188px);
   max-height: var(--available);
   /* Align the top and bottom stops to whole 32px rows plus the border. */
   max-height: calc(round(down, var(--available), 32px) + 2px);

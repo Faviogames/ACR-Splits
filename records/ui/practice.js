@@ -53,7 +53,7 @@ window.practiceUI = (() => {
   function heading(title, subtitle, online=false) {
     const top = node("div","pr-top"), intro = node("div","page-intro");
     const kicker = node("div","eyebrow");
-    kicker.append(node("span","slashes","//"), "ACR SPLITS   ·   "+(online ? tx("CHAMPIONSHIP","CAMPEONATO") : tx("LOCAL PRACTICE","ENSAYO LOCAL")));
+    if(!installed)kicker.append(node("span","slashes","//"), "ACR SPLITS   ·   "+(online ? tx("CHAMPIONSHIP","CAMPEONATO") : tx("LOCAL PRACTICE","ENSAYO LOCAL")));
     intro.append(kicker,node("h1","",title), node("p","",subtitle));
     top.append(intro);
     root.replaceChildren(top);
@@ -77,7 +77,7 @@ window.practiceUI = (() => {
       launcher:["Repair ACR Splits with the latest installer.","Repara ACR Splits con el instalador más reciente."],
       adapter:["Close ACR and choose Prepare rally to set up the add-on.","Cierra ACR y elige Preparar rally para configurar el complemento."],
       no_stages:["No installed Contour stages were found.","No se encontraron etapas de Contour instaladas."],
-      capture:["Enable automatic capture and wait for a readable ACR profile with no active run.","Activa la captura y espera a que se lea el perfil de ACR sin una pasada activa."],
+      capture:["Check your ACR profile and timing settings before starting.","Comprueba tu perfil de ACR y el cronometraje antes de iniciar."],
       upgrade:["Update ACR Splits and prepare the rally again.","Actualiza ACR Splits y vuelve a preparar el rally."],
       close_game:["Close ACR before starting the next stage.","Cierra ACR antes de iniciar la siguiente etapa."],
       steam:["Open Steam and check your login before spending your start.","Abre Steam y comprueba tu sesión antes de gastar tu salida."],
@@ -532,8 +532,8 @@ window.practiceUI = (() => {
           locked:tx("You already used this start.","Ya usaste esta salida."),
           login:tx("Sign in again with your Discord account.","Vuelve a iniciar sesión con Discord.")
         };
-        checks.textContent=errors[error.message]||tx("Check your connection and refresh your entry in Online rallies.",
-          "Comprueba tu conexión y actualiza tu inscripción en Rallies en línea.");
+        checks.textContent=errors[error.message]||tx("Check your connection and reopen the rally.",
+          "Comprueba tu conexión y vuelve a abrir el rally.");
       }
       retry.hidden=!enter.disabled || (installed && !!checks.querySelector(".verified"));
     }
@@ -624,7 +624,7 @@ window.practiceUI = (() => {
         : tx("One attempt per stage. Results stay on this PC.","Un intento por tramo. Los resultados se guardan en este PC.")),!!event?.championship||(!event&&!data.local));
     if(installed) {
       top.querySelector(".eyebrow").replaceChildren(button(tx("← All rallies","← Todos los rallies"),()=>open(),"text-button"));
-      top.querySelector(".page-intro p").textContent=tx("One start · Provisional results","Una salida · Resultados provisionales");
+      top.querySelector(".page-intro p").textContent="";
     } else if(!data.local) top.append(button(tx("Online rallies","Rallies en línea"),nativeList,"secondary-button"));
     if(event?.native_online){
       top.append(button(tx("Leaderboard","Clasificación"),()=>standings(event.id),"secondary-button"));
@@ -663,7 +663,7 @@ window.practiceUI = (() => {
       window.scrollTo(0,0);
       top.classList.add("finish-title");
       top.querySelector(".secondary-button")?.remove();
-      top.querySelector(".page-intro p").textContent=tx("Rally complete · All times accepted","Rally terminado · Tiempos aceptados");
+      top.querySelector(".page-intro p").textContent=tx("Finished","Finalizado");
       const panel=node("section","finish-board");
       root.append(panel);
       resultsBoard(panel,event.id);
@@ -676,28 +676,32 @@ window.practiceUI = (() => {
       (done.length+" / "+event.stages.length+tx(" STAGES"," TRAMOS"))),node("h2","",event.stages[0].car_name));
     const total = node("div","pr-total");
     total.append(node("small","",tx("Rally time","Tiempo total")),node("strong","",formatTime(sum)));
-    banner.append(title,total);board.append(banner);
+    banner.append(title);
+    if(done.length || !installed)banner.append(total);
+    if(!installed || !complete)board.append(banner);
     event.stages.forEach((s,i)=>{
       const a = event.attempts[i];
-      const row = node("div","pr-row"+(i===done.length?" pr-current":""));
+      const row = node("div","pr-row"+(i===done.length && event.window!=="closed"?" pr-current":""));
       const detail = node("div","pr-road");
       detail.append(node("strong","",stageName(s.stage,s.stage_name)),node("div","",[
-        s.start_clock,label(s.weather),s.wetness_percent+tx("% wet","% agua"),s.snow_percent+tx("% snow","% nieve")
-      ].join("   ·   ")));
+        s.start_clock,label(s.weather),s.wetness_percent && s.wetness_percent+tx("% wet","% agua"),
+        s.snow_percent && s.snow_percent+tx("% snow","% nieve")
+      ].filter(Boolean).join("   ·   ")));
       const right = node("div","pr-right");
       if (a?.state==="finished") {
-        if (event.championship) detail.append(node("small","",a.receipt
-          ? tx("Accepted by ACR Splits","Aceptado por ACR Splits")+" · "+a.receipt.slice(0,8)
-          : tx("Saved locally · awaiting receipt","Guardado en este PC · pendiente de confirmación")));
-        right.append(node("strong","pr-time",formatTime(a.total)),node("small","",formatTime(a.raw)+" + "+formatTime(a.penalty)));
-      } else right.textContent = i>done.length ? tx("Locked","Bloqueado") :
-        active ? label(event.weekend && i>0 && active.state==="ready" ? "staged" : active.state) : tx("Next","Siguiente");
+        if(event.championship && !a.receipt)detail.append(node("small","",tx("Saved locally · upload pending","Guardado en el PC · envío pendiente")));
+        right.append(node("strong","pr-time",formatTime(a.total)));
+        if(a.penalty)right.append(node("small","",formatTime(a.raw)+" + "+formatTime(a.penalty)));
+      } else if(i===done.length && event.window!=="closed"){
+        right.textContent=active ? label(event.weekend && i>0 && active.state==="ready" ? "staged" : active.state) :
+          event.window==="early"?"":tx("Next","Siguiente");
+      }
       row.append(node("b","",ss(i)),detail,right);
       board.append(row);
     });
     if(installed && complete && event.native_online){
       const details=node("details","personal-stages");
-      details.append(node("summary","",tx("My stages","Mis tramos")+" · "+event.stages[0].car_name+" · "+formatTime(sum)),board);
+      details.append(node("summary","",tx("My stages","Mis tramos")+" · "+event.stages[0].car_name),board);
       root.append(details);
       return;
     }
@@ -720,29 +724,44 @@ window.practiceUI = (() => {
               "Tiempo guardado. Quédate en el parque de asistencia mientras se carga el siguiente tramo.");
     } else if (event.native_online && !active && !done.length) {
       if(event.opens){
-        board.before(node("p","pr-caption",(event.window==="closed"?tx("Closed","Cerrado"):tx("Start window","Plazo de salida"))+" · "+
-          new Date(event.opens).toLocaleString(AppI18n.language)+" – "+new Date(event.closes).toLocaleString(AppI18n.language)));
+        const early=event.window==="early", closed=event.window==="closed";
+        const date=new Date(early?event.opens:event.closes).toLocaleString(AppI18n.language,{
+          month:"short",day:"numeric",hour:"numeric",minute:"2-digit"
+        });
+        const deadline=(early?tx("Starts ","Inicio "):closed?tx("Closed ","Cerrado "):tx("Closes ","Cierre "))+date;
+        if(installed)top.querySelector(".page-intro p").textContent=deadline;
+        else board.before(node("p","pr-caption",deadline));
         if(event.window!=="open")return;
       }
-      hint=tx("Open Steam and close ACR before launch. Choose Next Stage in the game after each finish.",
-              "Abre Steam y cierra ACR antes de iniciar. Elige Siguiente tramo tras cada llegada.");
-      action=button(installed ? tx("Launch game","Iniciar juego") : tx("Start rally","Iniciar rally"),()=>{
-        if(!event.opens)return perform(tx("Reserving the rally…","Reservando el rally…"),()=>request("weekend",{event:event.id}));
-        const dialog=node("dialog","");
-        dialog.append(node("h2","",event.stages[0].car_name),node("p","",event.title+" · "+event.stages[0].stage_name),
-          node("p","",tx("ACR Splits receives your stage, car, result IDs, times and penalties. Drivers see your name and times.",
-                         "ACR Splits recibe los identificadores del tramo, coche y resultado, tiempos y penalizaciones. Los pilotos ven tu nombre y tiempos.")),
-          node("p","",tx("This spends your only attempt, even if launch fails. No restarts.",
-                         "Gastarás tu único intento incluso si falla el inicio. Sin reinicios.")),
-          button(tx("Cancel","Cancelar"),()=>dialog.close(),"secondary-button"),
-          button(tx("Use my start","Usar mi salida"),()=>{
-            dialog.close();
-            perform(tx("Reserving…","Reservando…"),()=>request("weekend",{event:event.id}));
-          }));
-        dialog.onclose=()=>dialog.remove();
-        document.body.append(dialog);
-        dialog.showModal();
-      });
+      hint=tx("One start. Keep Steam open and ACR closed.","Una salida. Mantén Steam abierto y ACR cerrado.");
+      if(installed && state.auto_capture===false){
+        hint=tx("Timing is off. Enable it to record this rally.","El cronometraje está desactivado. Actívalo para registrar el rally.");
+        action=button(tx("Enable timing","Activar cronometraje"),()=>setAuto(true));
+      } else if(installed && state.connected){
+        hint=tx("Close ACR before launching this rally.","Cierra ACR antes de iniciar este rally.");
+      } else if(installed && state.status==="attention"){
+        hint=tx("Check your ACR profile before starting.","Revisa tu perfil de ACR antes de iniciar.");
+      } else if(installed && state.status==="preparing"){
+        hint=tx("Checking your ACR profile…","Comprobando tu perfil de ACR…");
+      } else {
+        action=button(installed ? tx("Launch game","Iniciar juego") : tx("Start rally","Iniciar rally"),()=>{
+          if(!event.opens)return perform(tx("Reserving the rally…","Reservando el rally…"),()=>request("weekend",{event:event.id}));
+          const dialog=node("dialog","");
+          dialog.append(node("h2","",event.stages[0].car_name),node("p","",event.title+" · "+event.stages[0].stage_name),
+            node("p","",tx("ACR Splits receives your stage, car, result IDs, times and penalties. Drivers see your name and times.",
+                           "ACR Splits recibe los identificadores del tramo, coche y resultado, tiempos y penalizaciones. Los pilotos ven tu nombre y tiempos.")),
+            node("p","",tx("This spends your only attempt, even if launch fails. No restarts.",
+                           "Gastarás tu único intento incluso si falla el inicio. Sin reinicios.")),
+            button(tx("Cancel","Cancelar"),()=>dialog.close(),"secondary-button"),
+            button(tx("Use my start","Usar mi salida"),()=>{
+              dialog.close();
+              perform(tx("Reserving…","Reservando…"),()=>request("weekend",{event:event.id}));
+            }));
+          dialog.onclose=()=>dialog.remove();
+          document.body.append(dialog);
+          dialog.showModal();
+        });
+      }
     } else if (!active && !done.length && data.local && !event.championship && event.stages.length>1 &&
                event.stages.every(s=>/^ContourLidar[a-f0-9]{12}FullForward$/.test(s.stage))) {
       const mode = picker([
@@ -796,10 +815,10 @@ window.practiceUI = (() => {
                      "Intento cerrado sin llegada verificada. No se puede reiniciar."]
       };
       if (event.weekend) {
-        if(active.ss>1) hints.ready=["Choose Next Stage in ACR. The next capture is armed.",
-                                   "Elige Siguiente tramo en ACR. La captura está preparada."];
+        if(active.ss>1) hints.ready=["Choose Next Stage in ACR.",
+                                   "Elige Siguiente tramo en ACR."];
         hints.driving=active.ss===event.stages.length ?
-          ["Finish in ACR and open Rally Result. Leave Splits running while the time saves.",
+          ["Open Rally Result in ACR after the finish. Keep Splits running.",
            "Termina en ACR y abre el resultado del rally. Deja Splits abierto mientras se guarda el tiempo."] :
           ["After finishing, choose Next Stage in ACR.","Al terminar, elige Siguiente tramo en ACR."];
       }
@@ -835,19 +854,29 @@ window.practiceUI = (() => {
       if (n!==serial || editing) return;
       for(const ev of data.events)if(ev.opens)ev.window=Date.now()<Date.parse(ev.opens)?"early":
         Date.now()<Date.parse(ev.closes)?"open":"closed";
+      // Only re-render for changed launch prerequisites while waiting to start.
+      const launch=data.events.find(e=>e.id===selected && !e.attempts.length);
+      if(installed && launch)launch.readiness=[state.auto_capture,state.connected,state.status];
       const key = JSON.stringify(data);
-      if (snapshot && snapshot!==key) {
+      if (!installed && snapshot && snapshot!==key) {
         const previous = JSON.parse(snapshot).events;
         const changed = data.events.find(e => {
           const old = previous.find(p => p.id===e.id);
           return !old || (e.joined && !old.joined) || e.attempts.length>old.attempts.length;
         });
-        if (changed && !installed) selected = changed.id;
+        if (changed) selected = changed.id;
       }
       if (installed && selected && !data.events.some(e=>e.id===selected)) selected="";
       if (force || snapshot!==key) driver(data,joined);
       snapshot = key;
-    } catch(e) {if (n===serial) failure(e.message);}
+    } catch(e) {
+      if(n!==serial)return;
+      if(installed && !snapshot){
+        heading("Rallies","");
+        root.append(button(tx("Try again","Reintentar"),()=>open(selected,joined)));
+      }
+      failure(e.message);
+    }
   }
   async function open(id="",joined) {
     if (busy) return;
@@ -878,7 +907,7 @@ window.practiceUI = (() => {
   setInterval(()=>{if(currentView==="practice" && !editing && !busy && snapshot)update();},2000);
   setInterval(()=>{
     if(installed && !selected && currentView==="practice" && !busy && !document.hidden &&
-       !document.querySelector("dialog[open]") && !root.contains(document.activeElement)) {
+       !document.querySelector("dialog[open]")) {
       directory.poll();
     }
     const box=$("upcoming-rallies");
