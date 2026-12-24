@@ -2,30 +2,28 @@
 
 /* Keep these roles in sync with docs/brand/README.md. */
 :root {
-  --canvas: #13161b;
-  --chrome: #191d23;
-  --panel: #1e232b;
-  --raised: #292f39;
-  --line: #343b46;
-  --control-line: #737e90;
-  --ink: #f6f7fa;
-  --secondary: #c6ceda;
-  --muted: #a8b3c3;
-  --red: #ff3948;
-  --action: #d32034;
-  --action-hover: #dc2035;
-  --action-pressed: #b4192b;
-  --focus: #ff929c;
-  --green: #76e2ac;
+  --canvas: var(--ink);
+  --chrome: #151a1c;
+  --panel: var(--sheet);
+  --raised: #283033;
+  --line: var(--rule);
+  --control-line: #768384;
+  --secondary: #d1d7d4;
+  --muted: var(--ash);
+  --action: var(--signal);
+  --action-hover: #ffe765;
+  --action-pressed: #eac410;
+  --focus: var(--signal);
+  --green: var(--accepted);
   --amber: #ffca76;
-  --display: Bahnschrift, "Arial Narrow", "Segoe UI", sans-serif;
+  --display: var(--type);
   --sidebar: 210px;
   --gutter: 24px;
-  --radius: 6px;
-  --panel-radius: 10px;
-  font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --radius: 10px;
+  --panel-radius: 16px;
+  font-family: var(--type);
   font-synthesis: none;
-  color: var(--ink);
+  color: var(--paper);
   background: var(--canvas);
   accent-color: var(--action);
 }
@@ -36,7 +34,7 @@ button, input, select { font: inherit; color: inherit; }
 button, select, .auto-control label { cursor: pointer; }
 button { border: 0; background: none; }
 button, a, input, select { -webkit-tap-highlight-color: transparent; }
-button, .profile, .history-row, .switch { transition: background-color .15s, color .15s, border-color .15s; }
+button, .profile, .history-row, .switch { transition: background-color var(--snap), color var(--snap), border-color var(--snap); }
 button:disabled { cursor: default; }
 :focus-visible, .auto-control input:focus-visible + .switch { outline: 2px solid var(--focus); outline-offset: 3px; }
 [hidden] { display: none !important; }
@@ -66,7 +64,7 @@ svg {
   border-right: 1px solid var(--line);
 }
 .brand { display: flex; justify-content: center; padding-block: 10px; margin-bottom: 24px; }
-.brand img { display: block; width: 144px; height: auto; }
+.brand img { display: block; width: min(100%, 170px); height: auto; }
 .nav-item {
   width: 100%;
   min-height: 50px;
@@ -83,21 +81,21 @@ svg {
   font-weight: 600;
 }
 .nav-item:hover, .icon-button:hover, .dialog-close:hover, .profile:hover, .history-row:hover {
-  color: var(--ink);
+  color: var(--paper);
   background: var(--raised);
 }
 .nav-item.active {
-  background: #382128;
-  border-color: #74323f;
-  color: var(--ink);
-  box-shadow: inset 3px 0 var(--red);
+  background: #333121;
+  border-color: #575028;
+  color: var(--paper);
+  box-shadow: inset 3px 0 var(--signal);
 }
 .nav-item.active svg { color: var(--focus); }
 .nav-dot, .count { margin-left: auto; }
-.nav-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+.nav-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--signal); }
 .active .nav-dot { display: block; }
 .count { background: var(--raised); border-radius: 4px; min-width: 21px; padding: 3px 4px; font-size: 12px; }
-.active .count { background: #74323f; }
+.active .count { background: #575028; }
 .sidebar-bottom { margin-top: auto; padding: 16px 12px 0; }
 .build { font-size: 11px; color: var(--muted); letter-spacing: .1em; font-weight: 600; }
 main {
@@ -123,14 +121,14 @@ main {
 .connection { font-weight: 600; white-space: nowrap; }
 .dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--muted); }
 .dot.green { background: var(--green); }
-.dot.red { background: var(--red); }
+.dot.red { background: var(--incident); }
 .dot.amber { background: var(--amber); }
 .auto-control { border-left: 1px solid var(--line); padding-left: 24px; color: var(--secondary); white-space: nowrap; }
 .auto-control input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .switch { width: 40px; height: 24px; border-radius: 12px; padding: 4px; background: var(--control-line); }
 .switch span { display: block; width: 16px; height: 16px; border-radius: 50%; background: white; transition: transform .15s; }
 .auto-control input:checked + .switch { background: var(--action-hover); }
-.auto-control input:checked + .switch span { transform: translateX(16px); }
+.auto-control input:checked + .switch span { transform: translateX(16px); background: var(--ink); }
 .topbar-right { margin-left: auto; gap: 12px; min-width: 0; }
 .profile { min-width: 0; gap: 8px; padding: 0 8px; height: 36px; border-radius: var(--radius); font-weight: 600; }
 .profile svg { color: var(--muted); }
@@ -184,7 +182,7 @@ h1, dialog h2 { font-family: var(--display); font-weight: 650; line-height: 1.08
   margin: 0;
 }
 .eyebrow { font-size: 12px; letter-spacing: .14em; color: var(--secondary); }
-.hero .eyebrow { color: var(--ink); }
+.hero .eyebrow { color: var(--paper); }
 .slashes, .country-lines {
   display: inline-block;
   width: 13px;
@@ -192,7 +190,7 @@ h1, dialog h2 { font-family: var(--display); font-weight: 650; line-height: 1.08
   flex: none;
   margin-inline: 3px;
   transform: skewX(-24deg);
-  border-inline: 5px solid var(--red);
+  border-inline: 5px solid var(--signal);
   font-size: 0;
 }
 .hero-caption, .hero-tag {
@@ -269,7 +267,7 @@ h1, dialog h2 { font-family: var(--display); font-weight: 650; line-height: 1.08
   font-weight: 650;
   font-size: 16px;
 }
-.primary-button { background: var(--action); color: white; }
+.primary-button { background: var(--action); color: var(--ink); }
 .primary-button:enabled:hover { background: var(--action-hover); }
 .primary-button:enabled:active { background: var(--action-pressed); }
 .secondary-button { background: transparent; border: 1px solid var(--control-line); font-size: 14px; }
@@ -316,11 +314,11 @@ button:disabled { color: var(--muted); background: var(--raised); }
 .room-pilot .ready { color: var(--green); }
 .room-pilot .online { color: var(--amber); }
 .page-intro h1 { font-size: 42px; margin: 12px 0; }
-.page-intro h1 span { color: var(--red); }
+.page-intro h1 span { color: var(--signal); }
 .page-intro p { font-size: 15px; color: var(--secondary); line-height: 1.55; margin: 0 0 28px; }
 .filter-bar { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
 .filter-bar label { font-size: 13px; color: var(--secondary); font-weight: 600; }
-.filter-bar input, #pilot-name { display: block; margin-top: 8px; padding: 10px 12px; min-height: 42px; color: var(--ink); }
+.filter-bar input, #pilot-name { display: block; margin-top: 8px; padding: 10px 12px; min-height: 42px; color: var(--paper); }
 .filter-bar input { width: 300px; font-size: 15px; font-weight: 400; }
 input::placeholder { color: var(--muted); }
 .subtle { font-size: 13px; color: var(--muted); }
@@ -333,7 +331,7 @@ input::placeholder { color: var(--muted); }
 dialog {
   max-width: 460px;
   width: calc(100% - 32px);
-  color: var(--ink);
+  color: var(--paper);
   padding: 32px;
   box-shadow: 0 16px 48px #0006;
 }
@@ -383,7 +381,7 @@ dialog .primary-button, dialog .secondary-button { width: 100%; margin-top: 12px
   :root { --sidebar: 175px; --gutter: 16px; }
   .sidebar { padding: 24px 11px; }
   .brand { padding-block: 0; }
-  .brand img { width: 132px; }
+  .brand img { width: 144px; }
   .nav-item { font-size: 14px; gap: 6px; padding: 10px 8px; }
   .topbar { gap: 14px; font-size: 13px; }
   .auto-control { padding-left: 14px; gap: 8px; }
@@ -413,4 +411,14 @@ body.compact .timer { font-size: min(15vw, 68px); margin: 20px 0 8px; }
 body.compact .statusbar strong { white-space: normal; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+}
+
+#practice-nav { margin-bottom: 24px; }
+#practice-nav.active { background: var(--signal); color: var(--ink); border-color: transparent; }
+#practice-nav.active svg { color: inherit; }
+.page-intro h1 { font-stretch: 90%; font-weight: 850; }
+dialog { overflow-wrap: anywhere; }
+@media (max-width: 1050px) {
+  .topbar { flex-wrap: wrap; min-height: 64px; height: auto; padding-block: 10px; }
+  .auto-control { padding-left: 12px; }
 }

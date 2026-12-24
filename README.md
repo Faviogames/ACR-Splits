@@ -1,4 +1,4 @@
-# ACR LAPS ONLINE
+# ACR Splits
 
 Record your runs on community-made **Assetto Corsa Rally** stages, check the official time and penalties, and choose which results to share on [ACR Splits](https://acrsplits.online).
 
@@ -11,7 +11,7 @@ Record your runs on community-made **Assetto Corsa Rally** stages, check the off
 ## Record your first run
 
 1. **Install the app.** Run `ACR-Splits-Setup.exe` as your normal Windows user. The installer is unsigned, so Windows may show an unknown publisher warning. Download it from this repository's [Releases](https://github.com/Faviogames/ACR-Splits/releases/latest) page.
-2. **Open ACR LAPS ONLINE before the start.** Leave **Automatic capture** on. Use the **EN / ES** selector to change language. You can record locally without signing in.
+2. **Open ACR Splits before the start.** Leave **Automatic capture** on. Use the **EN / ES** selector to change language. You can record locally without signing in.
 3. **Drive a supported stage.** Install the stage separately and load it in Assetto Corsa Rally. The app starts recording when the stage clock begins to advance.
 4. **Leave the game's results screen.** This lets the game save its official result. In **Session**, check the stage, car, driving time and penalty. The displayed total already includes the penalty.
 5. **Choose whether to share it.** Sign in with Discord, choose your permanent pilot name, then select **Publish result** and confirm with **Upload run**. You can also keep the run on your PC.
@@ -71,4 +71,4 @@ When you confirm an upload, your pilot name, stage, car and times can appear pub
 - [ACR Splits brand guidelines and visual identity](docs/brand/README.md)
 - [Christmas Rally coordination and test plan](CHRISTMAS-RALLY.md)
 
-This repository contains the Windows client and stage catalogue. Keep game saves, telemetry, account sessions and private server files out of commits. ACR LAPS ONLINE is an independent community project.
+This repository contains the Windows client and stage catalogue. Keep game saves, telemetry, account sessions and private server files out of commits. ACR Splits is an independent community project.

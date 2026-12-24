@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark"><title>ACR LAPS ONLINE</title>
-  <link rel="icon" href="/assets/laps-online-logo-v2.png" type="image/png"><link rel="stylesheet" href="/app.css">
+  <meta name="color-scheme" content="dark"><title>ACR Splits</title>
+  <link rel="icon" href="/assets/brand/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/brand/tokens.css"><link rel="stylesheet" href="/app.css">
   <script src="/i18n.js" defer></script><script src="/app.js" defer></script>
   <link rel="stylesheet" href="/practice.css"><script src="/practice.js" defer></script>
 </head>
@@ -22,13 +22,13 @@
 </defs></svg>
 <div class="shell">
   <aside class="sidebar">
-    <a class="brand" href="#" aria-label="ACR LAPS ONLINE, sesión"><img src="/assets/logo.svg" alt="ACR LAPS ONLINE" width="164" height="164"></a>
+    <a class="brand" href="#" aria-label="ACR Splits"><img src="/assets/brand/logo.svg" alt="ACR Splits" width="385" height="64"></a>
 
     <nav aria-label="Principal">
+      <button id="practice-nav" hidden class="nav-item" data-view="practice"><svg><use href="#i-trophy"/></svg><span>Rallies</span></button>
       <button class="nav-item active" data-view="session"><svg><use href="#i-flag"/></svg>Sesión<span class="nav-dot"></span></button>
       <button class="nav-item" data-view="history"><svg><use href="#i-clock"/></svg>Mis tiempos<span class="count" id="history-count">0</span></button>
       <button class="nav-item" data-view="championships"><svg><use href="#i-flag"/></svg>Campeonatos</button>
-      <button id="practice-nav" hidden class="nav-item" data-view="practice"><svg><use href="#i-trophy"/></svg><span>Rallies</span></button>
     </nav>
     <div class="sidebar-bottom"><span class="build">VERSIÓN · 0.8.19</span></div>
   </aside>
@@ -39,7 +39,7 @@
       <div class="topbar-right"><select id="language-select" aria-label="Idioma" title="Idioma"><option value="en">EN</option><option value="es">ES</option></select><button class="icon-button" id="compact-button" title="Alternar ventana compacta" aria-label="Alternar ventana compacta"><svg><use href="#i-expand"/></svg></button><div class="profile"><svg><use href="#i-user"/></svg><span id="player-name">Piloto local</span></div></div>
     </header>
     <section id="view-session" class="view active" aria-label="Sesión">
-      <div class="hero"><div class="hero-shade"></div><div class="hero-content"><div class="eyebrow"><span class="country-lines" aria-hidden="true">▰ ▰</span><span id="hero-location">TUS MAPAS. TUS TIEMPOS.</span></div><h1 id="hero-stage">Listos para la salida</h1><p id="hero-car">Abre Assetto Corsa Rally y carga un mapa mod</p></div><span class="hero-caption">IMAGEN CONCEPTUAL</span><span class="hero-tag">WRC to ACR</span></div>
+      <div class="hero"><div class="hero-shade"></div><div class="hero-content"><div class="eyebrow"><span class="country-lines" aria-hidden="true">▰ ▰</span><span id="hero-location">TUS MAPAS. TUS TIEMPOS.</span></div><h1 id="hero-stage">Listos para la salida</h1><p id="hero-car">Abre Assetto Corsa Rally y carga un mapa mod</p></div><span class="hero-caption">IMAGEN CONCEPTUAL</span></div>
       <div class="content">
         <article class="result-panel" id="result-panel">
           <div class="panel-heading"><h2><span class="slashes" aria-hidden="true">//</span><span id="result-heading">ÚLTIMA PASADA</span></h2><div class="result-badges"><span class="badge success" id="result-source"><svg><use href="#i-check"/></svg>Resultado leído del juego</span><span class="badge neutral" id="result-local">Guardado local</span></div></div>
@@ -67,7 +67,7 @@
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
-<dialog id="publish-dialog"><button class="dialog-close" aria-label="Cerrar">×</button><span class="eyebrow">ACR LAPS ONLINE</span><h2 id="publish-title">Enviar tu pasada</h2><p id="publish-description">Compartirás tu nombre de piloto, tramo, coche y tiempos con ACR LAPS ONLINE. La traza compacta se guardará de forma privada en Supabase para revisarla. El servidor comprobará la trazada y publicará el resultado automáticamente si pasa los controles. Los casos dudosos quedan pendientes con un motivo.</p><button class="primary-button" id="dialog-ok">Enviar pasada</button></dialog>
+<dialog id="publish-dialog"><button class="dialog-close" aria-label="Cerrar">×</button><span class="eyebrow">ACR Splits</span><h2 id="publish-title">Enviar tu pasada</h2><p id="publish-description">Compartirás tu nombre de piloto, tramo, coche y tiempos con ACR Splits. La traza compacta se guardará de forma privada en Supabase para revisarla. El servidor comprobará la trazada y publicará el resultado automáticamente si pasa los controles. Los casos dudosos quedan pendientes con un motivo.</p><button class="primary-button" id="dialog-ok">Enviar pasada</button></dialog>
 <dialog id="name-dialog" aria-labelledby="name-title"><button class="name-close dialog-close" aria-label="Elegir nombre más tarde">×</button><span class="eyebrow">TU IDENTIDAD EN PISTA</span><h2 id="name-title">Elige tu nombre de piloto.</h2><p>Aparecerá junto a tus récords. Solo puedes elegirlo una vez y queda vinculado a tu cuenta de Discord, también si cambias de PC.</p><form id="name-form"><label for="pilot-name">Nombre de piloto</label><input id="pilot-name" name="name" minlength="2" maxlength="32" required autocomplete="off" spellcheck="false" aria-describedby="name-help name-error"><p id="name-help">De 2 a 32 caracteres. Empieza con una letra. Puedes usar letras, números, espacios, punto, guion y guion bajo.</p><label class="name-confirm"><input type="checkbox" id="name-confirm" required>He revisado el nombre y entiendo que no podré cambiarlo.</label><p id="name-error" role="alert"></p><button class="primary-button" id="save-name" type="submit">Guardar nombre definitivo</button></form><button id="name-logout" type="button" class="secondary-button">Cerrar sesión de Discord</button></dialog>
 </body></html>
 

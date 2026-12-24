@@ -619,9 +619,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 query = parse_qs(urlsplit(self.path).query)
                 self.server.engine.online.callback(path.removeprefix("/auth/callback/"), query.get("code", [None])[0])
-                message = ("Sesión iniciada. Ya puedes volver a ACR LAPS ONLINE y cerrar esta pestaña."
+                message = ("Sesión iniciada. Ya puedes volver a ACR Splits y cerrar esta pestaña."
                            if self.server.engine.settings["language"] == "es" else
-                           "Signed in. You can return to ACR LAPS ONLINE and close this tab.")
+                           "Signed in. You can return to ACR Splits and close this tab.")
                 code = 200
             except ValueError as error:
                 message, code = str(error), 400
@@ -660,7 +660,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, {"error": "Ruta inexistente"})
         files = {"/practice.js": "practice.js", "/practice.css": "practice.css",
                  "/": "index.html", "/app.css": "app.css", "/app.js": "app.js", "/i18n.js": "i18n.js",
-                 "/assets/hero.png": "assets/hero.png", "/assets/logo.svg": "assets/logo.svg", "/assets/laps-online-logo-v2.png": "assets/laps-online-logo-v2.png"}
+                 "/assets/hero.png": "assets/hero.png"}
+        for name in ("tokens.css", "logo.svg", "mark.svg", "archivo.woff2"):
+            files["/assets/brand/" + name] = "assets/brand/" + name
         if re.fullmatch(r"/flags/[a-z]{2}\.svg", path):
             files[path] = path[1:]
         if path not in files:

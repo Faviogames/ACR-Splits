@@ -74,11 +74,11 @@ window.practiceUI = (() => {
     const messages = {
       server:["No confirmation from ACR Splits. Check your approved entry, event window and connection.","Sin confirmación de ACR Splits. Comprueba tu inscripción, las fechas y la conexión."],
       login:["Sign in with Discord and choose a pilot name to continue.","Inicia sesión con Discord y elige un nombre de piloto."],
-      launcher:["Repair ACR LAPS ONLINE with the latest installer.","Repara ACR LAPS ONLINE con el instalador más reciente."],
+      launcher:["Repair ACR Splits with the latest installer.","Repara ACR Splits con el instalador más reciente."],
       adapter:["Close ACR and choose Prepare rally to set up the add-on.","Cierra ACR y elige Preparar rally para configurar el complemento."],
       no_stages:["No installed Contour stages were found.","No se encontraron etapas de Contour instaladas."],
       capture:["Enable automatic capture and wait for a readable ACR profile with no active run.","Activa la captura y espera a que se lea el perfil de ACR sin una pasada activa."],
-      upgrade:["Update ACR LAPS ONLINE and prepare the rally again.","Actualiza ACR LAPS ONLINE y vuelve a preparar el rally."],
+      upgrade:["Update ACR Splits and prepare the rally again.","Actualiza ACR Splits y vuelve a preparar el rally."],
       close_game:["Close ACR before starting the next stage.","Cierra ACR antes de iniciar la siguiente etapa."],
       steam:["Open Steam and check your login before spending your start.","Abre Steam y comprueba tu sesión antes de gastar tu salida."],
       window:["Outside the rally window. Check the start and closing times.","Fuera de plazo. Comprueba la salida y el cierre."],
@@ -375,10 +375,10 @@ window.practiceUI = (() => {
         const errors={
           game:tx("ACR was not found. Install Assetto Corsa Rally in a Steam library and open Steam.",
                   "No se encontró ACR. Instala Assetto Corsa Rally en una biblioteca de Steam y abre Steam."),
-          build:tx("Unsupported ACR build. Check for updates to ACR and ACR LAPS ONLINE.",
-                   "Versión de ACR incompatible. Busca actualizaciones de ACR y ACR LAPS ONLINE."),
-          launcher:tx("The built-in launcher could not run. Repair ACR LAPS ONLINE using the latest installer.",
-                      "No se pudo iniciar el lanzador integrado. Repara ACR LAPS ONLINE con el último instalador."),
+          build:tx("Unsupported ACR build. Check for updates to ACR and ACR Splits.",
+                   "Versión de ACR incompatible. Busca actualizaciones de ACR y ACR Splits."),
+          launcher:tx("The built-in launcher could not run. Repair ACR Splits using the latest installer.",
+                      "No se pudo iniciar el lanzador integrado. Repara ACR Splits con el último instalador."),
           locked:tx("You already used this start.","Ya usaste esta salida."),
           login:tx("Sign in again with your Discord account.","Vuelve a iniciar sesión con Discord.")
         };
@@ -414,7 +414,7 @@ window.practiceUI = (() => {
               no_stages:tx("Install the Contour stages listed in the invitation.","Instala los tramos de Contour de la invitación."),
               locked:tx("This start was spent on another installation.","La salida ya se usó en otra instalación."),
               mismatch:tx("The game build, car or stages differ from the invitation.","La versión, el coche o los tramos no coinciden."),
-              upgrade:tx("Update ACR LAPS ONLINE and prepare again.","Actualiza ACR LAPS ONLINE y vuelve a preparar el rally.")
+              upgrade:tx("Update ACR Splits and prepare again.","Actualiza ACR Splits y vuelve a preparar el rally.")
             };
             problem.textContent=text[error.message]||tx("Check your entry and installed stages.","Comprueba tu inscripción y los tramos instalados.");
             enter.disabled=false;
@@ -698,15 +698,7 @@ window.practiceUI = (() => {
     const key = championshipAccount();
     if (!initialized) {
       initialized = true;
-      if(installed){session=key;return;}
-      document.title = "ACR Splits · Rally practice";
-      const brand = document.querySelector(".brand");
-      brand.classList.add("pr-brand");
-      brand.setAttribute("aria-label", "ACR Splits");
-      brand.querySelector("img").alt = "";
-      const mark = node("strong", "", "ACR ");
-      mark.append(node("span", "", "SPLITS"));
-      brand.append(mark);
+      if(!installed)document.title = "ACR Splits · Rally practice";
       session = key;
       showView("practice");
     } else if (key!==session && currentView==="practice" && !busy) {

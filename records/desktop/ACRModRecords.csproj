@@ -7,8 +7,8 @@
     <Nullable>enable</Nullable>
     <AssemblyName>ACR LAPS ONLINE</AssemblyName>
     <Version>0.8.19</Version>
-    <Product>ACR LAPS ONLINE</Product>
-    <Title>ACR LAPS ONLINE</Title>
+    <Product>ACR Splits</Product>
+    <Title>ACR Splits</Title>
     <Description>FOR YOUR MODS — community stage records</Description>
     <Company>Faviogames</Company>
     <ApplicationIcon>../ui/assets/app.ico</ApplicationIcon>

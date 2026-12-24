@@ -1,6 +1,6 @@
 # Rally Weekends
 
-Install [ACR-Splits-Setup.exe](https://github.com/Faviogames/ACR-Splits/releases/latest/download/ACR-Splits-Setup.exe) on Windows. ACR LAPS ONLINE 0.8.19 includes the launcher and rally add-on. You need Steam, Assetto Corsa Rally build 26756580 and the listed Contour stages. No separate Quick Drive download is needed.
+Install [ACR-Splits-Setup.exe](https://github.com/Faviogames/ACR-Splits/releases/latest/download/ACR-Splits-Setup.exe) on Windows. ACR Splits 0.8.19 includes the launcher and rally add-on. You need Steam, Assetto Corsa Rally build 26756580 and the listed Contour stages. No separate Quick Drive download is needed.
 
 ## Driver workflow
 
@@ -11,7 +11,7 @@ Install [ACR-Splits-Setup.exe](https://github.com/Faviogames/ACR-Splits/releases
 5. Start Steam, close ACR, enable capture and confirm **Use my start** when ready. A reservation can consume the sole attempt even if ACR fails to launch. Use **Next Stage** in the game through the finish. Restarting or retiring ends the attempt.
 6. Keep the recorder running. Verify each accepted stage before the deadline. A pending time stays on this PC and retries in order. **Retry submission** reuses the saved time. Provisional standings include game penalties and class positions.
 
-ACR generates an AI crew in its own results. Compare registered drivers under **Standings** in ACR LAPS ONLINE.
+ACR generates an AI crew in its own results. Compare registered drivers under **Standings** in ACR Splits.
 
 ## Building the launcher
 

@@ -9,12 +9,12 @@
 #endif
 [Setup]
 AppId=Faviogames.ACRSplits
-AppName=ACR LAPS ONLINE
+AppName=ACR Splits
 AppVersion={#AppVersion}
 AppPublisher=Faviogames
 AppPublisherURL=https://acrsplits.online/
 DefaultDirName={localappdata}\ACRSplits
-DefaultGroupName=ACR LAPS ONLINE
+DefaultGroupName=ACR Splits
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -40,7 +40,7 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Files]
 Source: "{#PayloadDir}\*"; DestDir: "{app}\versions\{#AppVersion}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Run]
-Filename: "{app}\versions\{#AppVersion}\ACR LAPS ONLINE.exe"; Description: "Open ACR LAPS ONLINE"; Flags: postinstall nowait skipifsilent; Check: CanLaunch
+Filename: "{app}\versions\{#AppVersion}\ACR LAPS ONLINE.exe"; Description: "Open ACR Splits"; Flags: postinstall nowait skipifsilent; Check: CanLaunch
 Filename: "{app}\versions\{#AppVersion}\ACR LAPS ONLINE.exe"; Flags: nowait; Check: RestartRequested
 [Code]
 var InstallCommitted: Boolean;
@@ -104,11 +104,11 @@ var Folder, Target, Link: String; Names: TArrayOfString; I: Integer;
 begin
   Folder := ShortcutFolder; ForceDirectories(Folder);
   Target := ExpandConstant('{app}\versions\{#AppVersion}\ACR LAPS ONLINE.exe');
-  Names := ['ACR LAPS ONLINE.lnk', 'ACR Splits.lnk', 'ACR MOD RECORDS.lnk'];
+  Names := ['ACR Splits.lnk', 'ACR LAPS ONLINE.lnk', 'ACR MOD RECORDS.lnk'];
   for I := 0 to GetArrayLength(Names) - 1 do begin
     Link := Folder + '\' + Names[I];
     if (I = 0) or FileExists(Link) then
-      CreateShellLink(Link, 'ACR LAPS ONLINE', Target, '', ExtractFileDir(Target), Target, 0, SW_SHOWNORMAL);
+      CreateShellLink(Link, 'ACR Splits', Target, '', ExtractFileDir(Target), Target, 0, SW_SHOWNORMAL);
   end;
 end;
 function GetCustomSetupExitCode: Integer;
@@ -133,7 +133,7 @@ begin
   if CurUninstallStep = usPostUninstall then begin
     if LoadStringFromFile(ExpandConstant('{app}\current.txt'), Current) then
       if Trim(String(Current)) = '{#AppVersion}' then DeleteFile(ExpandConstant('{app}\current.txt'));
-    Names := ['ACR LAPS ONLINE.lnk', 'ACR Splits.lnk', 'ACR MOD RECORDS.lnk'];
+    Names := ['ACR Splits.lnk', 'ACR LAPS ONLINE.lnk', 'ACR MOD RECORDS.lnk'];
     Target := ExpandConstant('{app}\versions\{#AppVersion}\ACR LAPS ONLINE.exe');
     Shell := CreateOleObject('WScript.Shell');
     for I := 0 to GetArrayLength(Names) - 1 do begin

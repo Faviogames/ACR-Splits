@@ -429,14 +429,16 @@ async function loadAccount(){
   }catch(error){accountChecked=true;toast('No se pudo comprobar tu nombre. Pulsa tu perfil para reintentar.');}
   finally{accountLoading=false;}
 }
-async function refresh() { try {state=await api("/api/state");render();}catch(error){text("connection-label","App desconectada");text("status-title","No se pudo conectar con la app");text("status-description","Cierra y vuelve a abrir ACR LAPS ONLINE.");} }
+async function refresh() { try {state=await api("/api/state");render();}catch(error){text("connection-label","App desconectada");text("status-title","No se pudo conectar con la app");text("status-description","Cierra y vuelve a abrir ACR Splits.");} }
 async function setAuto(enabled) { try {await api("/api/auto",{enabled});await refresh();toast(enabled?"Captura automática activada":"Captura en pausa. Tus pasadas guardadas se conservan.");}catch(error){toast(error.message);await refresh();} }
+let previousView="session";
 function toggleCompact() {
-  compact=!compact;document.body.classList.toggle("compact",compact);if(compact)showView("session");
+  if(!compact) previousView=currentView;
+  compact=!compact;document.body.classList.toggle("compact",compact);showView(compact?"session":previousView);
   window.chrome?.webview?.postMessage({action:"compact",enabled:compact});
 }
 document.querySelectorAll("[data-view]").forEach(node=>node.addEventListener("click",()=>showView(node.dataset.view)));
-document.querySelector(".brand").addEventListener("click",event=>{event.preventDefault();showView("session");});
+document.querySelector(".brand").addEventListener("click",event=>{event.preventDefault();showView(state?.practice?"practice":"session");});
 $("auto-toggle").addEventListener("change",event=>setAuto(event.target.checked));
 
 $("history-search").addEventListener("input",render);
