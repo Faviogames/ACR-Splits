@@ -6,10 +6,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>ACR LAPS ONLINE</AssemblyName>
-    <Version>0.8.19</Version>
-    <Product>ACR LAPS ONLINE</Product>
-    <Title>ACR LAPS ONLINE</Title>
-    <Description>FOR YOUR MODS — community stage records</Description>
+    <Version>0.8.20</Version>
+    <Product>ACR Splits</Product>
+    <Title>ACR Splits</Title>
+    <Description>ACR Splits — community rallies and timing</Description>
     <Company>Faviogames</Company>
     <ApplicationIcon>../ui/assets/app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>

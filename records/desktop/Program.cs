@@ -8,7 +8,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 internal static class Program
 {
-    internal static string WindowTitle = "ACR LAPS ONLINE";
+    internal static string WindowTitle = "ACR Splits";
 
     [STAThread]
     private static void Main(string[] args)
@@ -152,7 +152,7 @@ internal sealed class RecordsWindow : Form
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, T("Could not open ACR LAPS ONLINE.\n\n", "No se pudo abrir ACR LAPS ONLINE.\n\n") + error.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, T("Could not open ACR Splits.\n\n", "No se pudo abrir ACR Splits.\n\n") + error.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
         }
     }

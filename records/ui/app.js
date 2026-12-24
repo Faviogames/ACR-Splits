@@ -404,8 +404,15 @@ function render() {
   }
   text("result-local",running?"Guardando en este PC":"Guardado local");
   const [title,description,color] = statuses[state.status] || statuses.attention;
-  text("status-title",title);
-  if(state.practice && currentView==="practice" && state.status==="game_closed" && !state.error){
+  const rallyIdle=state.practice && currentView==="practice" && state.status==="game_closed" && !state.error;
+  if(!rallyIdle || !state.installed_rallies)text("status-title",title);
+  if(rallyIdle && state.installed_rallies){
+    const es=AppI18n.language==="es";
+    const finished=!!document.querySelector(".finish-board");
+    text("status-title",finished?(es?"Rally terminado":"Rally complete"):"ACR Splits",false);
+    text("status-description",finished?(es?"Clasificación provisional":"Provisional leaderboard"):
+      (es?"Las horas se muestran en tu zona horaria.":"Times shown in your local time zone."),false);
+  }else if(rallyIdle){
     text("status-description",AppI18n.language==="es"
       ? "Usa la pantalla de Rallies para iniciar ACR con tu coche y tus tramos."
       : "Launch ACR from Rallies to load your car and stages.",false);
@@ -429,14 +436,16 @@ async function loadAccount(){
   }catch(error){accountChecked=true;toast('No se pudo comprobar tu nombre. Pulsa tu perfil para reintentar.');}
   finally{accountLoading=false;}
 }
-async function refresh() { try {state=await api("/api/state");render();}catch(error){text("connection-label","App desconectada");text("status-title","No se pudo conectar con la app");text("status-description","Cierra y vuelve a abrir ACR LAPS ONLINE.");} }
+async function refresh() { try {state=await api("/api/state");render();}catch(error){text("connection-label","App desconectada");text("status-title","No se pudo conectar con la app");text("status-description","Cierra y vuelve a abrir ACR Splits.");} }
 async function setAuto(enabled) { try {await api("/api/auto",{enabled});await refresh();toast(enabled?"Captura automática activada":"Captura en pausa. Tus pasadas guardadas se conservan.");}catch(error){toast(error.message);await refresh();} }
+let previousView="session";
 function toggleCompact() {
-  compact=!compact;document.body.classList.toggle("compact",compact);if(compact)showView("session");
+  if(!compact) previousView=currentView;
+  compact=!compact;document.body.classList.toggle("compact",compact);showView(compact?"session":previousView);
   window.chrome?.webview?.postMessage({action:"compact",enabled:compact});
 }
 document.querySelectorAll("[data-view]").forEach(node=>node.addEventListener("click",()=>showView(node.dataset.view)));
-document.querySelector(".brand").addEventListener("click",event=>{event.preventDefault();showView("session");});
+document.querySelector(".brand").addEventListener("click",event=>{event.preventDefault();showView(state?.practice?"practice":"session");});
 $("auto-toggle").addEventListener("change",event=>setAuto(event.target.checked));
 
 $("history-search").addEventListener("input",render);

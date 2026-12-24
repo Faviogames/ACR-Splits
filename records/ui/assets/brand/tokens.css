@@ -1,0 +1,22 @@
+@font-face {
+  font-family: Archivo;
+  src: url("./archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+:root {
+  --signal: #ffda16;
+  --ink: #101416;
+  --sheet: #1c2225;
+  --rule: #384145;
+  --paper: #f6f7ef;
+  --ash: #b6c0bf;
+  --accepted: #70e7bc;
+  --incident: #ff9282;
+  --type: Archivo, "Segoe UI", sans-serif;
+  --snap: 160ms cubic-bezier(.2,.75,.3,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --snap: 0s; }
+}

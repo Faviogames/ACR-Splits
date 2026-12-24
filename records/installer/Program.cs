@@ -44,10 +44,10 @@ internal static class Program
             if (!File.Exists(executable)) executable = Path.Combine(folder, "ACR MOD RECORDS.exe");
             var start = new ProcessStartInfo(executable) { WorkingDirectory = folder, UseShellExecute = false };
             start.Environment["ACR_RECORDS_DATA"] = Path.Combine(Home, "data");
-            using var app = Process.Start(start) ?? throw new IOException("Could not start ACR LAPS ONLINE.");
+            using var app = Process.Start(start) ?? throw new IOException("Could not start ACR Splits.");
             app.WaitForExit();
         }
-        catch (Exception error) { MessageBox.Show(error.Message, "ACR LAPS ONLINE", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception error) { MessageBox.Show(error.Message, "ACR Splits", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
     static void Install(string root)
     {
@@ -148,7 +148,7 @@ internal static class Program
         {
             dynamic shortcut = shell.CreateShortcut(path);
             shortcut.TargetPath = launcher; shortcut.WorkingDirectory = Path.GetDirectoryName(launcher)!;
-            shortcut.IconLocation = launcher + ",0"; shortcut.Description = "ACR LAPS ONLINE — FOR YOUR MODS"; shortcut.Save();
+            shortcut.IconLocation = launcher + ",0"; shortcut.Description = "ACR Splits"; shortcut.Save();
         }
     }
     static void SelfTest(string report)

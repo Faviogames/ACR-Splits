@@ -200,6 +200,15 @@ class Online:
                 "scoring": data.get("ready") is True and type(data.get("rally_protocol")) is int
                 and data["rally_protocol"] == 1}
 
+    def public_weekend(self, action, **fields):
+        """Read the same public invitation data as the website before Discord sign-in."""
+        if action not in ("list", "detail"):
+            raise ValueError("protocol")
+        with self.lock:
+            key = self.config()
+        payload = dict(fields, action=action, version=3)
+        return request_json(SUPABASE + "/rest/v1/rpc/acr_weekend_v3", {"payload": payload}, {"apikey": key})
+
     def weekend(self, pilot, event, action, *, version=2, **fields):
         """Private native rehearsals use the signed-in driver's Supabase session."""
         with self.lock:

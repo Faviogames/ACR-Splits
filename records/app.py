@@ -420,7 +420,7 @@ class Engine:
                 status = "waiting_result" if self.recorder.candidate else "recording"
             else:
                 status = "ready" if self.live is not None else "game_closed"
-            return {"app": "ACR MOD RECORDS", "version": "0.8.19", "status": status,
+            return {"app": "ACR MOD RECORDS", "version": "0.8.20", "status": status,
                     "practice": self.practice is not None,
                     "installed_rallies": getattr(self.practice, "mode", None) == "installed",
                     "connected": self.live is not None, "auto_capture": bool(self.settings["auto_capture"]),
@@ -619,9 +619,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 query = parse_qs(urlsplit(self.path).query)
                 self.server.engine.online.callback(path.removeprefix("/auth/callback/"), query.get("code", [None])[0])
-                message = ("Sesión iniciada. Ya puedes volver a ACR LAPS ONLINE y cerrar esta pestaña."
+                message = ("Sesión iniciada. Ya puedes volver a ACR Splits y cerrar esta pestaña."
                            if self.server.engine.settings["language"] == "es" else
-                           "Signed in. You can return to ACR LAPS ONLINE and close this tab.")
+                           "Signed in. You can return to ACR Splits and close this tab.")
                 code = 200
             except ValueError as error:
                 message, code = str(error), 400
@@ -658,9 +658,11 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as error:
                     return self.send(502, {"error": str(error)})
             return self.send(404, {"error": "Ruta inexistente"})
-        files = {"/practice.js": "practice.js", "/practice.css": "practice.css",
+        files = {"/rallies.js": "rallies.js", "/practice.js": "practice.js", "/practice.css": "practice.css",
                  "/": "index.html", "/app.css": "app.css", "/app.js": "app.js", "/i18n.js": "i18n.js",
-                 "/assets/hero.png": "assets/hero.png", "/assets/logo.svg": "assets/logo.svg", "/assets/laps-online-logo-v2.png": "assets/laps-online-logo-v2.png"}
+                 "/assets/hero.png": "assets/hero.png"}
+        for name in ("tokens.css", "logo.svg", "mark.svg", "course.svg", "archivo.woff2"):
+            files["/assets/brand/" + name] = "assets/brand/" + name
         if re.fullmatch(r"/flags/[a-z]{2}\.svg", path):
             files[path] = path[1:]
         if path not in files:

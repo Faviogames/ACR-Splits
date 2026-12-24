@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Installer,
   [Parameter(Mandatory=$true)][string]$Payload,
   [Parameter(Mandatory=$true)][string]$TestRoot,
-  [string]$Version = '0.8.19'
+  [string]$Version = '0.8.20'
 )
 $ErrorActionPreference = 'Stop'
 $installerPath = (Resolve-Path -LiteralPath $Installer).Path
@@ -27,7 +27,7 @@ function Data-Fixture([string]$Folder) {
   'unknown-root-file' | Set-Content -LiteralPath "$Folder\keep-user-file.txt"
   New-Item -ItemType Directory -Force -Path "$Folder\test-shortcuts" | Out-Null
   $shell=New-Object -ComObject WScript.Shell
-  foreach($name in 'ACR Splits.lnk','ACR MOD RECORDS.lnk') {
+  foreach($name in 'ACR LAPS ONLINE.lnk','ACR MOD RECORDS.lnk') {
     $link=$shell.CreateShortcut("$Folder\test-shortcuts\$name");$link.TargetPath="$Folder\previous.exe";$link.Save()
   }
 }
@@ -77,7 +77,8 @@ try {
   Assert-Data $failure $before
   Assert-True ((Get-Content "$failure\current.txt" -Raw).Trim() -eq '0.8.6') 'Failed update replaced active version'
   Assert-True (Test-Path "$failure\versions\0.8.6\ACR LAPS ONLINE.exe") 'Failed update removed previous app'
-  Assert-True ($shell.CreateShortcut("$failure\test-shortcuts\ACR Splits.lnk").TargetPath -eq "$failure\previous.exe") 'Failed update changed shortcuts'
+  Assert-True ($shell.CreateShortcut("$failure\test-shortcuts\ACR LAPS ONLINE.lnk").TargetPath -eq "$failure\previous.exe") 'Failed update changed shortcuts'
+  Assert-True (-not (Test-Path "$failure\test-shortcuts\ACR Splits.lnk")) 'Failed update published a new shortcut'
   $checks.Add('failed version publication leaves previous version/data usable')
   $newer=Join-Path $testPath 'newer';Data-Fixture $newer;$before=Data-Hashes $newer
   '9.9.9' | Set-Content "$newer\current.txt"
@@ -130,14 +131,14 @@ try {
   if(-not $process.WaitForExit(45000)){$process.Kill($true);throw 'Owned uninstall test timed out'}
   Assert-True ($process.ExitCode -eq 0) 'Uninstall failed'
   for($attempt=0;$attempt -lt 40;$attempt++) {
-    if(-not (Test-Path "$fresh\versions\$Version\ACR LAPS ONLINE.exe") -and -not (Test-Path "$fresh\test-shortcuts\ACR LAPS ONLINE.lnk")){break}
+    if(-not (Test-Path "$fresh\versions\$Version\ACR LAPS ONLINE.exe") -and -not (Test-Path "$fresh\test-shortcuts\ACR Splits.lnk")){break}
     Start-Sleep -Milliseconds 250
   }
   Assert-True (Test-Path "$fresh\data\captures\keep.txt") 'Uninstall removed captures'
   Assert-True (Test-Path "$fresh\data\session-sentinel.bin") 'Uninstall removed session'
   Assert-True (Test-Path "$fresh\keep-user-file.txt") 'Uninstall removed unknown user file'
   Assert-True (-not (Test-Path "$fresh\versions\$Version\ACR LAPS ONLINE.exe")) 'Uninstall left current app'
-  Assert-True (-not (Test-Path "$fresh\test-shortcuts\ACR LAPS ONLINE.lnk")) 'Uninstall left the app shortcut'
+  Assert-True (-not (Test-Path "$fresh\test-shortcuts\ACR Splits.lnk")) 'Uninstall left the app shortcut'
   $checks.Add('uninstall preserves user data and unknown files')
   @{result='PASS';version=$Version;checks=$checks;installer_bytes=(Get-Item $installerPath).Length} | ConvertTo-Json -Depth 5 | Set-Content "$testPath\report.json" -Encoding utf8
   $checks | ForEach-Object {Write-Output "PASS: $_"}

@@ -62,6 +62,32 @@ class PracticeTests(unittest.TestCase):
         (self.data/"save-reports").mkdir()
         self.baseline()
 
+    def test_directory_guest_and_explicit_entry(self):
+        self.rally.mode = "installed"
+        command = self.rally.command
+        online = self.engine.online
+        code = "63ace520-4a55-4858-9dc7-1d75e6192ea8"
+        online.public_weekend = Mock(return_value={"version": 3, "events": [], "catalog": {}})
+        self.assertEqual(command(dict(op="directory")), {"events": []})
+        online.public_weekend.assert_called_once_with("list")
+        online.public_weekend.return_value = dict(cars={}, stages=[], grid=["private"])
+        self.assertNotIn("grid", command(dict(op="invitation", code=code)))
+        online.weekend = Mock(return_value={"event": "abc"})
+        entry = dict(op="register", account="a", code=code, car="TestCar", accepted=True)
+        with self.assertRaisesRegex(PracticeError, "login"):
+            command(entry)
+        online.status = Mock(return_value=dict(id="a", name_chosen=True, signed_in=True))
+        for change in (dict(accepted=1), dict(accepted=False), dict(account="b"), dict(car=""),
+                       dict(extra=True), dict(code="https://invalid.example")):
+            with self.assertRaises((PracticeError, ValueError)):
+                command(dict(entry, **change))
+        online.weekend.assert_not_called()
+        self.assertTrue(command(entry)["registered"])
+        online.weekend.assert_called_once_with("discord-a", None, "enter", version=3,
+                                                code=code, car="TestCar", accepted=True)
+        self.assertFalse(self.rally.active_start())
+        self.assertEqual(self.drive.launches, [])
+
     def test_installed_rallies_ignore_external_paths_and_preserve_scheduled_mode(self):
         with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, ACR_SPLITS_PRACTICE="installed"):
             engine = Engine(Path(folder), monitor=False)
