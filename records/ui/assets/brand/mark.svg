@@ -1,3 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ACR Splits">
-<rect width="64" height="64" rx="14" fill="#FFDA16"/><g fill="#101416"><path d="M54 12H25C10 12 6 31 20 35L26 37L32 27L24 25Q22 24 25 23H48Z"/><path transform="rotate(180 32 32)" d="M54 12H25C10 12 6 31 20 35L26 37L32 27L24 25Q22 24 25 23H48Z"/></g>
+<rect width="64" height="64" rx="14" fill="#FFDA16"/>
+<g fill="#101416">
+<g transform="translate(32 32) skewX(-8) translate(-32 -32)">
+<path d="M53.755 20.5A22 22 0 0 0 13.4651 36.5H32.5819L26.322 31.0115A6 6 0 0 1 30.2776 20.5Z"/>
+<path transform="rotate(180 32 32)" d="M53.755 20.5A22 22 0 0 0 13.4651 36.5H32.5819L26.322 31.0115A6 6 0 0 1 30.2776 20.5Z"/>
+</g>
+</g>
 </svg>
