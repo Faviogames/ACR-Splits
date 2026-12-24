@@ -1,7 +1,7 @@
-# Build the Windows icon from the symbol-only PNG exported from logo.svg.
+# Build the Windows icon from the symbol-only PNG exported from brand/mark.svg.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$source = [Drawing.Image]::FromFile((Join-Path $PSScriptRoot 'ui/assets/laps-online-logo-v2.png'))
+$source = [Drawing.Image]::FromFile((Join-Path $PSScriptRoot 'ui/assets/brand/icon.png'))
 $frames = @()
 try {
   foreach ($size in @(16,24,32,48,64,128,256)) {
