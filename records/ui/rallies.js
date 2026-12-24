@@ -111,14 +111,18 @@ function rallyDirectory({root, tx, request, node, button, picker, field, stageNa
     body.append(node("p","pr-caption",facts.join("   ·   ")));
     const controls=node("div","entry-controls");
     const inspect=()=>invitation(ev);
-    if (local && (local.attempts.length || (approved && !ev.started && local.stages[0].car_name===ev.car))) {
+    const finished=ev.finished || (local && local.stages.length===local.attempts.length &&
+      local.attempts.every(a=>a.state==="finished" && a.receipt));
+    if (approved && finished) {
+      controls.append(button(tx("Leaderboard","Clasificación"),()=>local ? select(local.id) : leaderboard(ev)));
+    } else if (local && (local.attempts.length || (approved && !ev.started && local.stages[0].car_name===ev.car))) {
       controls.append(button(local.attempts.length || closed ? tx("View rally","Ver rally") : tx("Continue","Continuar"),()=>select(local.id)));
     } else if (approved && !ev.started && !closed) {
       controls.append(onlineButton({...ev,version:3}));
     } else if (!closed && !full && !ev.status && !ev.started) {
       controls.append(button(tx("Choose car","Elegir coche"),inspect));
     }
-    if (approved) controls.append(button(tx("Leaderboard","Clasificación"),()=>leaderboard(ev),"secondary-button"));
+    if (approved && !finished) controls.append(button(tx("Leaderboard","Clasificación"),()=>leaderboard(ev),"secondary-button"));
     if ((approved || pending) && !ev.started && !closed && !local?.attempts.length)
       controls.append(button(tx("Change car","Cambiar coche"),inspect,"text-button"));
     item.append(body,controls);
@@ -147,7 +151,6 @@ function rallyDirectory({root, tx, request, node, button, picker, field, stageNa
       }
     };
     root.replaceChildren(banner,bar,info,list);
-    fallback();
     const waiting=node("p","pr-caption",tx("Checking rallies…","Consultando rallies…"));
     list.append(waiting);
     const link=button(tx("Rally website ↗","Web de rallies ↗"),website,"text-button");
@@ -182,6 +185,7 @@ function rallyDirectory({root, tx, request, node, button, picker, field, stageNa
     } catch {
       if (!current()) return;
       waiting.remove();
+      fallback();
       info.hidden=false;
       info.textContent=tx("Can't load online rallies. Check your connection and refresh.",
         "No se pudieron cargar los rallies. Comprueba tu conexión y actualiza.");

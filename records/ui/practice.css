@@ -109,3 +109,24 @@
   .grid-entry { padding: 18px; }
   .rally-banner { padding: 22px 46% 22px 22px; }
 }
+
+.race-action {
+  padding: 16px 20px; margin: 16px 0;
+  border-radius: 14px; background: #302d1b; border: 1px solid #63592b;
+}
+.race-action p { color: var(--paper); }
+.results-dialog { max-width: 740px; }
+.results-dialog .directory-bar { margin-top: 12px; }
+.finish-board, .results-dialog { font-variant-numeric: tabular-nums; }
+.finish-board { margin-bottom: 26px; }
+.finish-board .directory-bar { margin: 0 0 4px; }
+.results-content { overflow-x: auto; }
+.results-table { width: 100%; border-collapse: collapse; margin-top: 16px; background: var(--sheet); }
+.results-table th, .results-table td { padding: 14px; border-bottom: 1px solid var(--rule); text-align: left; }
+.results-table th { font-size: 13px; color: var(--ash); font-weight: 550; }
+.results-table :is(td,th):nth-last-child(-n+2) { text-align: right; white-space: nowrap; }
+.results-table td:nth-child(3) { font-weight: 750; }
+.results-table td small { display: block; margin-top: 4px; color: var(--ash); }
+.results-table td:first-child { width: 56px; }
+.results-table .my-result { color: var(--ink); background: var(--signal); }
+.results-table .my-result small { color: inherit; }

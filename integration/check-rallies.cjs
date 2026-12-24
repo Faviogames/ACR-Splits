@@ -1,7 +1,7 @@
 // Run with Playwright and Edge. Only fictional responses and local UI files are used.
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
-const fs=require("node:fs"), path=require("node:path");
+const path=require("node:path");
 
 (async()=>{
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge"});
@@ -37,6 +37,18 @@ const fs=require("node:fs"), path=require("node:path");
         case "check_invitation":return {adapter:true,ready:true,car_ready:true,car:base.car,build:"26756580",
           roads:stages.map(s=>({installed:true,id:s.stage,name:s.stage_name}))};
         case "enter_invitation":local.push(event);return {event:event.id};
+        case "weekend":
+          assert.equal(body.event,event.id);
+          base.started=true;
+          event.weekend=true;
+          event.attempts=[{state:"driving",ss:1}];
+          return {};
+        case "standings":
+          return {standings:base.finished?[
+            {place:1,name:"Ada Ruiz",car_name:"Škoda Fabia RS Rally2",total_ms:511231},
+            {place:2,name:account.name,car_name:base.car,total_ms:513504},
+            {place:3,name:"Marc Torres",car_name:base.car,total_ms:521097}
+          ]:[]};
         default:throw Error(body.op);
       }
     }
@@ -52,7 +64,10 @@ const fs=require("node:fs"), path=require("node:path");
     });
     const button=name=>page.getByRole("button",{name,exact:true}).first();
     async function snap(name) {
-      await page.evaluate(()=>document.fonts.ready);
+      await page.evaluate(async()=>{
+        await document.fonts.ready;
+        await Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})));
+      });
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       if(process.env.SCREENSHOTS)await page.screenshot({path:path.join(process.env.SCREENSHOTS,name+".png"),fullPage:true});
     }
@@ -74,7 +89,33 @@ const fs=require("node:fs"), path=require("node:path");
     assert(!calls.includes("weekend"));
     await page.locator(".pr-summary").waitFor();
     await snap("start");
+    await button("Leaderboard").click();
+    await page.getByText("No finishers yet.").waitFor();
+    await button("Close").click();
+    await button("Launch game").click();
+    await button("Cancel").click();
+    assert(!calls.includes("weekend"));
+    await button("Launch game").click();
+    await button("Use my start").click();
+    await button("Retire…").waitFor();
+    assert.equal(calls.filter(c=>c==="weekend").length,1);
+    event.attempts=[{state:"finished",ss:1,total:256000,raw:256000,penalty:0,receipt:"abc"},
+      {state:"finished",ss:2,total:257504,raw:252504,penalty:5000}];
+    await button("Retry submission").waitFor();
+    assert.equal(await page.locator(".finish-board").count(),0);
+    event.attempts[1].receipt="def";
+    base.finished=true;
+    await page.locator(".my-result").waitFor();
+    assert.equal(await page.locator(".my-result td").last().innerText(),"+00:02.273");
+    await page.setViewportSize({width:1240,height:925});
+    await snap("leaderboard");
+    await button("← All rallies").click();
+    await button("Leaderboard").click();
+    await page.locator(".my-result").waitFor();
+    await page.selectOption("#language-select","es");
+    await page.getByText("Cam Vega · Tú").waitFor();
+    await snap("clasificacion");
     assert.deepEqual(errors,[]);
-    console.log("PASS: bilingual calendar, registration and preparation");
+    console.log("PASS: bilingual calendar, registration, preparation, single start, pending result and leaderboard");
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

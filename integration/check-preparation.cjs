@@ -29,7 +29,7 @@ assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
   await page.locator('dialog').getByRole('button',{name:'Preparar rally'}).first().click();
   await page.getByText(/Calendario verificado/).waitFor();
   await capture('check-es');
-  await click('Aceptar y abrir rally');
+  await click('Ver detalles del rally');
   await page.getByRole('button',{name:'Iniciar rally',exact:true}).first().waitFor();
   await capture('ready-es');
   await page.locator('#language-select').selectOption('en');

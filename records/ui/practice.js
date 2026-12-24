@@ -82,7 +82,7 @@ window.practiceUI = (() => {
       close_game:["Close ACR before starting the next stage.","Cierra ACR antes de iniciar la siguiente etapa."],
       steam:["Open Steam and check your login before spending your start.","Abre Steam y comprueba tu sesión antes de gastar tu salida."],
       window:["Outside the rally window. Check the start and closing times.","Fuera de plazo. Comprueba la salida y el cierre."],
-      refresh_entry:["Your car changed. Open Online rallies again to refresh.","Cambió tu coche. Abre Rallies en línea para actualizar."],
+      refresh_entry:["Your car changed. Return to All rallies and prepare again.","Cambió tu coche. Vuelve a Todos los rallies y prepara el rally de nuevo."],
       mismatch:["The stage or settings changed. Check the installation.","La etapa o sus condiciones cambiaron. Revisa la instalación."],
       wetness:["Raise the starting wetness for the selected weather.","Aumenta la humedad inicial para ese clima."],
       busy:["Another stage is still active.","Hay otra etapa activa."],
@@ -302,20 +302,64 @@ window.practiceUI = (() => {
                              "Cronometraje nativo no disponible. Revisa el servidor y tu sesión de Discord.");
     }
   }
-  async function standings(id,ev) {
-    const {content}=resultsDialog(tx("Provisional standings","Clasificación provisional"));
-    content.textContent=tx("Loading…","Cargando…");
-    try {
-      const data=await (ev ? request("invitation",{code:ev.code}) : request("standings",{event:id}));
-      content.textContent=data.standings.length ? "" : tx("No finishers yet.","Aún no hay llegadas.");
-      for(const driver of data.standings){
-        const row=node("div","pr-actions");
-        row.append(node("strong","",driver.place+". "+driver.name+(driver.category?" · "+driver.car_name+" · "+driver.category+" #"+driver.class_place:"")),node("strong","pr-time",formatTime(driver.total_ms)));
-        content.append(row,node("p","pr-caption",driver.stages.map(s=>ss(s.ss-1)+" "+formatTime(s.total_ms)).join(" · ")));
-      }
-    } catch {
-      content.textContent=tx("Unable to load standings.","No se pudo cargar la clasificación.");
+  // Both the post-finish view and calendar use official totals, including penalties.
+  function resultsBoard(parent,id,ev) {
+    const account=championshipAccount();
+    const head=node("div","directory-bar");
+    const refresh=button(tx("Refresh","Actualizar"),load,"secondary-button");
+    head.append(node("h2","",tx("Leaderboard","Clasificación")),refresh);
+    const summary=node("p","pr-caption",tx("Provisional · Penalties included","Provisional · Incluye penalizaciones"));
+    const content=node("div","results-content");
+    const status=node("p","pr-caption",tx("Loading…","Cargando…"));
+    status.setAttribute("role","status");
+    parent.append(head,summary,status,content);
+    async function load() {
+      if(refresh.disabled || !parent.isConnected || account!==championshipAccount())return;
+      refresh.disabled=true;
+      try {
+        const data=await (ev ? request("invitation",{code:ev.code}) : request("standings",{event:id}));
+        if(!parent.isConnected || account!==championshipAccount())return;
+        if(ev && data.event!==ev.id)throw Error();
+        const rows=data.standings;
+        if(!Array.isArray(rows))throw Error();
+        const table=node("table","results-table");
+        const header=table.createTHead().insertRow();
+        for(const text of ["#",tx("Driver","Piloto"),tx("Total","Total"),tx("Gap","Diferencia")]){
+          const cell=node("th","",text);
+          cell.scope="col";
+          header.append(cell);
+        }
+        const body=table.createTBody();
+        const first=rows[0]?.total_ms;
+        for(const driver of rows){
+          const tr=body.insertRow();
+          const mine=driver.pilot_id ? driver.pilot_id===state.account.id : driver.name===state.account.name;
+          if(mine)tr.className="my-result";
+          tr.insertCell().textContent=driver.place;
+          const name=tr.insertCell();
+          name.append(node("strong","",driver.name+(mine?tx(" · You"," · Tú"):"")));
+          if(driver.car_name)name.append(node("small","",driver.car_name));
+          tr.insertCell().textContent=formatTime(driver.total_ms);
+          tr.insertCell().textContent=driver.total_ms===first?"—":"+"+formatTime(driver.total_ms-first);
+        }
+        content.replaceChildren(...(rows.length?[table]:[]));
+        status.textContent=rows.length?"":tx("No finishers yet.","Aún no hay llegadas.");
+      } catch {
+        status.textContent=tx("Could not refresh results. Check your connection and try again.",
+          "No se pudo actualizar la clasificación. Comprueba tu conexión y vuelve a intentarlo.");
+      } finally { refresh.disabled=false; }
     }
+    load();
+    const timer=setInterval(()=>{
+      if(!parent.isConnected || account!==championshipAccount() || (parent.closest("dialog") && !parent.closest("dialog").open)){
+        clearInterval(timer);
+      } else if(!document.hidden && currentView==="practice") load();
+    },30000);
+  }
+  function standings(id,ev) {
+    const {box,content}=resultsDialog(ev?.title || tx("Rally results","Resultados del rally"));
+    box.classList.add("results-dialog");
+    resultsBoard(content,id,ev);
   }
   function readiness(info, enter, ev) {
     const checks=node("div","pr-checklist");
@@ -402,7 +446,9 @@ window.practiceUI = (() => {
       const enter=button(tx("Open rally details","Ver detalles del rally"),async()=>{
         enter.disabled=true;
         try {
+          const identity=championshipAccount();
           const result=await request(ev.version===3 ? "enter_invitation" : nativeBox ? "enter_native" : "enter_online",{event:ev.id});
+          if(!dialog.open || identity!==championshipAccount())return;
           nativeBox?.close();
           selected=result.event;
           dialog.close();
@@ -503,6 +549,13 @@ window.practiceUI = (() => {
     const active = event.attempts[done.length];
     const pending = event.championship && done.find(a=>!a.receipt);
     const complete = done.length===event.stages.length && !pending;
+    if(installed && complete && event.native_online){
+      top.querySelector(".secondary-button")?.remove();
+      top.querySelector(".page-intro p").textContent=tx("Rally complete · All times accepted","Rally terminado · Tiempos aceptados");
+      const panel=node("section","finish-board");
+      root.append(panel);
+      resultsBoard(panel,event.id);
+    }
     const sum = done.reduce((n,a)=>n+a.total,0);
     const board = node("div","pr-card");
     const banner = node("div","pr-summary");
@@ -549,13 +602,13 @@ window.practiceUI = (() => {
               "Tiempo guardado. Quédate en el parque de asistencia mientras se carga el siguiente tramo.");
     } else if (event.native_online && !active && !done.length) {
       if(event.opens){
-        root.append(node("p","pr-caption",(event.window==="closed"?tx("Closed","Cerrado"):tx("Start window","Plazo de salida"))+" · "+
+        board.before(node("p","pr-caption",(event.window==="closed"?tx("Closed","Cerrado"):tx("Start window","Plazo de salida"))+" · "+
           new Date(event.opens).toLocaleString(AppI18n.language)+" – "+new Date(event.closes).toLocaleString(AppI18n.language)));
         if(event.window!=="open")return;
       }
-      hint=tx("Reserves the whole rally. Choose Next Stage inside ACR after each finish.",
-              "Reserva el rally completo. Elige Siguiente tramo en ACR tras cada llegada.");
-      action=button(tx("Start rally","Iniciar rally"),()=>{
+      hint=tx("Open Steam and close ACR before launch. Choose Next Stage in the game after each finish.",
+              "Abre Steam y cierra ACR antes de iniciar. Elige Siguiente tramo tras cada llegada.");
+      action=button(installed ? tx("Launch game","Iniciar juego") : tx("Start rally","Iniciar rally"),()=>{
         if(!event.opens)return perform(tx("Reserving the rally…","Reservando el rally…"),()=>request("weekend",{event:event.id}));
         const dialog=node("dialog","");
         dialog.append(node("h2","",event.stages[0].car_name),node("p","",event.title+" · "+event.stages[0].stage_name),
@@ -650,7 +703,10 @@ window.practiceUI = (() => {
     }
     actions.append(node("p","pr-caption",hint));
     if(action) actions.append(action);
-    root.append(actions);
+    if(installed && !complete){
+      actions.classList.add("race-action");
+      board.before(actions);
+    } else if(!installed || !event.native_online) root.append(actions);
   }
   async function update(force=false,joined) {
     const n = serial;
@@ -675,7 +731,7 @@ window.practiceUI = (() => {
   }
   async function open(id="",joined) {
     if (busy) return;
-    if(installed) selected=id;
+    if(installed) {selected=id;window.scrollTo(0,0);}
     const n = ++serial;
     session=championshipAccount();
     organizer = false;
@@ -709,6 +765,9 @@ window.practiceUI = (() => {
     $("practice-nav").hidden = !s.practice;
     if (!s.practice) return;
     const key = championshipAccount();
+    if(installed && initialized && key!==session){
+      for(const dialog of document.querySelectorAll("dialog[open]:not(#name-dialog)"))dialog.close();
+    }
     if (!initialized) {
       initialized = true;
       if(!installed)document.title = "ACR Splits · Rally practice";
@@ -716,7 +775,6 @@ window.practiceUI = (() => {
       showView("practice");
     } else if (key!==session && currentView==="practice" && !busy) {
       const samePilot=JSON.parse(session)[0]===state.account?.id;
-      for(const dialog of document.querySelectorAll("dialog[open]:not(#name-dialog)"))dialog.close();
       session = key;
       open(samePilot?selected:"");
     }
