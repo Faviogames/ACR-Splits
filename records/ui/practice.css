@@ -118,18 +118,71 @@
   border-radius: 10px; background: #302d1b; border: 1px solid #63592b;
 }
 .race-action p { color: var(--paper); }
-.results-dialog { max-width: 740px; }
-.results-dialog .directory-bar { margin-top: 12px; }
-.finish-board, .results-dialog { font-variant-numeric: tabular-nums; }
-.finish-board { margin-bottom: 26px; }
-.finish-board .directory-bar { margin: 0 0 4px; }
-.results-content { overflow-x: auto; }
-.results-table { width: 100%; border-collapse: collapse; margin-top: 16px; background: var(--sheet); }
-.results-table th, .results-table td { padding: 14px; border-bottom: 1px solid var(--rule); text-align: left; }
-.results-table th { font-size: 13px; color: var(--ash); font-weight: 550; }
-.results-table :is(td,th):nth-last-child(-n+2) { text-align: right; white-space: nowrap; }
-.results-table td:nth-child(3) { font-weight: 750; }
-.results-table td small { display: block; margin-top: 4px; color: var(--ash); }
-.results-table td:first-child { width: 56px; }
+/* Keep the heading, personal time and controls outside the scrolling rows. */
+.finish-title .page-intro { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.finish-title .page-intro p { margin-left: auto; }
+.finish-title .page-intro h1 { margin: 0; }
+.results-dialog { max-width: 960px; padding: 16px; }
+.results-dialog > h2 { margin: 0 0 8px; }
+.finish-board, .results-dialog, .personal-stages { font-variant-numeric: tabular-nums; }
+:is(.finish-board,.results-dialog) .directory-bar { flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.results-dialog .directory-bar button { width: auto; margin-block: 0; }
+.directory-bar .pr-caption { margin: 0 auto 0 0; font-size: 12px; color: var(--muted); }
+.result-count { padding: 3px 6px; border-radius: 4px; background: var(--rule); font-size: 12px; }
+.jump-result {
+  min-height: 34px; padding: 6px 10px; border-radius: 7px;
+  font-size: 13px; font-weight: 700; color: var(--signal);
+  background: #302d1b; border: 1px solid #63592b;
+}
+.jump-result:hover { background: #48421c; }
+.results-content {
+  position: relative;
+  --available: max(160px, 100dvh - 222px);
+  max-height: var(--available);
+  /* Align the top and bottom stops to whole 32px rows plus the border. */
+  max-height: calc(round(down, var(--available), 32px) + 2px);
+  overflow: auto; overflow-anchor: none; overscroll-behavior: contain;
+  scrollbar-color: #849194 var(--sheet);
+  border: 1px solid var(--line); border-radius: 8px;
+}
+.results-dialog .results-content { --available: max(160px, 100dvh - 198px); }
+.results-content:empty { display: none; }
+.results-table {
+  table-layout: fixed; width: 100%; border-spacing: 0; min-width: 590px;
+  font-size: 14px; background: var(--sheet);
+}
+.results-table th, .driver-row td {
+  text-align: left; padding: 0 10px; height: 32px; border-bottom: 1px solid var(--rule);
+  white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
+}
+.results-table th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--raised); font-size: 12px; color: var(--secondary); font-weight: 650;
+}
+.results-table :is(.driver-row,thead tr) > :first-child { width: 56px; }
+.results-table :is(.driver-row,thead tr) > :nth-last-child(-n+2) { width: 125px; text-align: right; }
+.driver-row { cursor: pointer; scroll-margin-top: 32px; }
+.driver-row:hover { background: #30393b; }
+.driver-row td:nth-child(4) { font-weight: 700; }
+.driver-row td:is(:nth-child(3), :last-child) { color: var(--secondary); }
+.driver-name {
+  display: block; width: 100%; height: 31px; text-align: left; padding: 0; overflow: hidden;
+  font-weight: 650; white-space: nowrap; text-overflow: ellipsis; scroll-margin-top: 32px;
+}
+.driver-name::before { content: "▸"; display: inline-block; width: 16px; }
+.driver-name[aria-expanded=true]::before { content: "▾"; }
+.driver-name:focus-visible { outline-offset: -2px; }
 .results-table .my-result { color: var(--ink); background: var(--signal); }
-.results-table .my-result small { color: inherit; }
+.results-table .my-result td { color: inherit; }
+.my-result .driver-name:focus-visible { outline-color: var(--ink); }
+.split-row td { padding: 0; }
+.stage-breakdown {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; text-align: left;
+  padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--chrome);
+  font-size: 13px;
+}
+.stage-breakdown strong { flex-basis: 100%; }
+.stage-breakdown b { margin-right: 8px; color: var(--muted); }
+.stage-breakdown small { display: block; margin-top: 4px; font-size: 12px; color: var(--amber); }
+.personal-stages { margin-top: 8px; }
+.personal-stages summary { padding: 8px 0; font-size: 13px; font-weight: 600; cursor: pointer; }
